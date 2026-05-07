@@ -1,6 +1,6 @@
 # Planejamento Spec‑Driven — Microsserviço de Ordens de Serviço (ms-ordem-servico)
 
-Este documento descreve as especificações independentes necessárias para implementar o sistema, com correções preventivas incorporadas após três rodadas de consulta às documentações oficiais (NestJS, OpenTelemetry, RabbitMQ, TypeORM, Pino, GitHub Actions, Vue, Vuetify, Pact) e às discussões das comunidades. Cada especificação pode ser transformada em tarefas individuais e executada de forma isolada.
+Este documento descreve as especificações independentes necessárias para implementar o sistema, com correções preventivas incorporadas após consulta às documentações oficiais (NestJS, OpenTelemetry, RabbitMQ, TypeORM, Pino, GitHub Actions, Vue, Vuetify, Pact) e às discussões das comunidades. As divergências de pacotes identificadas durante a fase de instalação já foram sanadas e as versões finais estão alinhadas com o `package.json` funcional. Cada especificação pode ser transformada em tarefas individuais e executada de forma isolada.
 
 ---
 
@@ -65,7 +65,7 @@ Este documento descreve as especificações independentes necessárias para impl
 **Propósito:** Configurar a mensageria usando a biblioteca madura da comunidade, com conexão resiliente, topologia declarativa e classes base para publicação/consumo.
 **Escopo:**
 - Módulo `RabbitMQModule` do `@golevelup/nestjs-rabbitmq` registrado globalmente.
-- **Versão travada explicitamente** para casar com a versão exata do `@nestjs/common` do projeto (ex.: `@nestjs/common@11.0.20` com `@golevelup/nestjs-rabbitmq@6.0.0`). Se o projeto evoluir para NestJS 11.1.x, monitorar o issue #1036 e usar a release compatível correspondente.
+- **Versão travada explicitamente** para casar com a versão exata do `@nestjs/common` do projeto (ex.: `@nestjs/common@11.1.19` com `@golevelup/nestjs-rabbitmq@9.0.0`).
 - **Verificação adicional:** testar se o `@RabbitSubscribe` cria filas automaticamente em ambiente de desenvolvimento; se falhar, declarar filas manualmente via `assertQueue`.
 - Declaração idempotente de exchanges (`ordem-servico.exchange`, `ordem-servico.dlx`) e filas (`estoque.nova.os`, `os.estoque.reservado`, `os.estoque.indisponivel`) com políticas de DLQ (TTL 10s).
 - Configuração de `frameMax` compatível com RabbitMQ 4.1.0.
@@ -131,7 +131,7 @@ Este documento descreve as especificações independentes necessárias para impl
 **Propósito:** Expor endpoints com validação, documentação OpenAPI e tratamento consistente de erros.
 **Escopo:**
 - `POST /ordens-servico` e `PATCH /ordens-servico/:id/decisao`.
-- `ValidationPipe` global com `whitelist` e `forbidNonWhitelisted`.
+- `ValidationPipe` global com `whitelist` e `forbidNonWhitelisted` (complementa a validação do `class-validator` com sanitização explícita).
 - `HttpExceptionFilter` que mapeia `DomainException` para HTTP 422.
 - Documentação Swagger (incluindo códigos 400, 401, 403, 404, 409, 422, 429).
 **Dependências:** 2.2, 4.2.
@@ -141,7 +141,7 @@ Este documento descreve as especificações independentes necessárias para impl
 
 **Propósito:** Proteger a API contra acessos não autorizados, abusos e vazamento de informações.
 **Escopo:**
-- Rate limiting global e por rota com `@nestjs/throttler`, **usando armazenamento Redis (`nestjs-throttler-storage-redis`) para que o limite seja compartilhado entre múltiplas instâncias em produção.**
+- Rate limiting global e por rota com `@nestjs/throttler`, **usando armazenamento Redis (`@nestjs-redis/throttler-storage`) para que o limite seja compartilhado entre múltiplas instâncias em produção.**
   - **Verificar a compatibilidade do storage Redis escolhido com a versão do `@nestjs/throttler` utilizada (v6+), pois houve breaking change na interface `ThrottlerStorage`.**
 - Autenticação JWT usando `@nestjs/jwt` e `@nestjs/passport` (`AuthGuard`).
 - **O `clienteId` do token JWT substitui qualquer `clienteId` enviado no corpo da requisição** – o controller deve ignorar o campo do corpo e usar exclusivamente o valor do token, evitando que um cliente forje o ID de outro.
@@ -152,13 +152,14 @@ Este documento descreve as especificações independentes necessárias para impl
 
 ---
 
-## Grupo 6 – Observabilidade (OpenTelemetry)
+## Grupo 6 – Observabilidade (OpenTelemetry) (revisado — com correções de pacotes)
 
 ### 6.1. Instrumentação de Traces e Contexto no RabbitMQ (com fallback manual)
 
 **Propósito:** Tracing distribuído com OTel, criando spans manuais para use‑cases e handlers (fallback da instrumentação automática experimental do NestJS) e spans `PRODUCER`/`CONSUMER` no RabbitMQ conforme convenções semânticas.
 **Escopo:**
-- Setup do SDK com `OTLPTraceExporter` (Jaeger), `W3CTraceContextPropagator`.
+- Setup do SDK com `OTLPTraceExporter` (Jaeger), `W3CTraceContextPropagator` (obtido via `@opentelemetry/core`).
+- **Pacote `@opentelemetry/instrumentation-express@0.65.0`:** verificar a geração de spans ao iniciar a aplicação; se necessário, substituir por spans manuais, pois a compatibilidade com o SDK `0.217.0` pode não ser garantida.
 - Instrumentações automáticas: HTTP, Express, TypeORM. (**A instrumentação NestJS é opcional e deve ser testada; em caso de conflito com `FilesInterceptor` ou perda de contexto, removê‑la e usar spans manuais.**)
 - Spans manuais nos use‑cases com `trace.getTracer().startSpan()` e `context.with()`.
 - Publisher: span `PRODUCER`, injeção de `traceparent` nos headers.
@@ -169,9 +170,9 @@ Este documento descreve as especificações independentes necessárias para impl
 
 ### 6.2. Logs Estruturados com Correlation IDs (AsyncLocalStorage)
 
-**Propósito:** Substituir o logger padrão pelo Pino, injetando automaticamente `trace_id` e `span_id` em logs de todas as camadas, inclusive em contextos assíncronos.
+**Propósito:** Substituir o logger padrão pelo Pino, injetando automaticamente `trace_id` e `span_id` em logs de todas as camadas, inclusive em contextos assíncronos. A integração com OTel é feita via `@opentelemetry/instrumentation-pino`.
 **Escopo:**
-- Configuração do Pino com `mixin` que extrai contexto OTel ativo (`AsyncLocalStorageContextManager`).
+- Configuração do Pino com `@opentelemetry/instrumentation-pino` e `AsyncLocalStorageContextManager`.
 - Injeção do logger customizado (token `LOGGER`) em controllers, use‑cases e handlers.
 - **Testes automatizados** que confirmam a correlação de logs emitidos em promessas e `setTimeout`, garantindo que callbacks assíncronos não percam o contexto de tracing.
 **Dependências:** 6.1.
