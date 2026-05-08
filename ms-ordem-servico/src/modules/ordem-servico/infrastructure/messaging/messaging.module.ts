@@ -13,7 +13,7 @@ import { MessagingShutdownService } from './messaging-shutdown.service';
     RabbitMQModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672'),
+        uri: configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@db:5672'),
         exchanges: [
           { name: 'ordem-servico.exchange', type: 'topic' },
           { name: 'ordem-servico.dlx', type: 'topic' },

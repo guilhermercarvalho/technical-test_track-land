@@ -10,7 +10,7 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService) { }
 
   async onModuleInit() {
-    const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672');
+    const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@redis:5672');
     this.connection = await amqplib.connect(url);
     console.log('RabbitMQ conectado com sucesso');
   }

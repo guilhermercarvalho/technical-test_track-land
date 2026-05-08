@@ -15,11 +15,15 @@ export class DlqMetricsService implements OnModuleInit {
   ) { }
 
   onModuleInit() {
-    this.dlqGauge = new Gauge({
-      name: 'dlq_terminal_messages_total',
-      help: 'Total de mensagens na DLQ terminal (Outbox com status failed)',
-      registers: [register],
-    });
+    this.dlqGauge = register.getSingleMetric('dlq_terminal_messages_total') as Gauge<string>;
+
+    if (!this.dlqGauge) {
+      this.dlqGauge = new Gauge({
+        name: 'dlq_terminal_messages_total',
+        help: 'Total de mensagens na DLQ terminal (Outbox com status failed)',
+        registers: [register],
+      });
+    }
   }
 
   @Cron('*/30 * * * * *')

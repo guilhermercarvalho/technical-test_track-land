@@ -1,3 +1,5 @@
+import { ResponderPendenciaEstoqueUseCase } from '@application/use-cases/responder-pendencia-estoque.use-case';
+import { OrdemServicoController } from '@infrastructure/controllers/ordem-servico.controller';
 import { EstoqueDisponivelNovamenteHandler } from '@infrastructure/messaging/handlers/estoque-disponivel-novamente.handler';
 import { DisponibilidadeEstoqueRecord } from '@infrastructure/persistence/disponibilidade-estoque-record.entity';
 import { Module } from '@nestjs/common';
@@ -37,9 +39,13 @@ import { StubVeiculoService } from './infrastructure/services/stub-veiculo.servi
     EstoqueIndisponivelHandler,
     EstoqueEventConsumer,
     EstoqueDisponivelNovamenteHandler,
+    ResponderPendenciaEstoqueUseCase,
     { provide: 'IClienteService', useClass: StubClienteService },
     { provide: 'IVeiculoService', useClass: StubVeiculoService },
     { provide: 'IPerfilMonitoramentoService', useClass: StubPerfilMonitoramentoService },
+  ],
+  controllers: [
+    OrdemServicoController
   ],
   exports: [
     'IOrdemServicoRepository',

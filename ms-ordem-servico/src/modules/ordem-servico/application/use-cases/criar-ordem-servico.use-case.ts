@@ -20,11 +20,11 @@ export class CriarOrdemServicoUseCase {
     private readonly perfilService: IPerfilMonitoramentoService,
   ) { }
 
-  async execute(dto: CriarOrdemServicoDto): Promise<OrdemServico> {
+  async execute(clienteId: string, dto: CriarOrdemServicoDto): Promise<OrdemServico> {
     // Valida se os recursos referenciados existem
-    const clienteExiste = await this.clienteService.exists(dto.clienteId);
+    const clienteExiste = await this.clienteService.exists(clienteId);
     if (!clienteExiste) {
-      throw new ResourceNotFoundException('Cliente', dto.clienteId);
+      throw new ResourceNotFoundException('Cliente', clienteId);
     }
 
     const veiculoExiste = await this.veiculoService.exists(dto.veiculoId);
@@ -39,7 +39,7 @@ export class CriarOrdemServicoUseCase {
 
     // Cria e persiste a OS (o evento já é registrado internamente)
     const os = OrdemServico.criar(
-      dto.clienteId,
+      clienteId,
       dto.veiculoId,
       dto.perfilMonitoramentoId,
     );

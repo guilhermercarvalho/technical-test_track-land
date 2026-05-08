@@ -10,7 +10,7 @@ export class RabbitmqHealthIndicator extends HealthIndicator {
   }
 
   async isHealthy(key: string): Promise<HealthIndicatorResult> {
-    const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@localhost:5672');
+    const url = this.configService.get<string>('RABBITMQ_URL', 'amqp://guest:guest@db:5672');
 
     try {
       const connection = await amqplib.connect(url);

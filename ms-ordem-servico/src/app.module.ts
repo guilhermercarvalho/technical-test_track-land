@@ -2,9 +2,12 @@ import { MessagingModule } from '@infrastructure/messaging/messaging.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { RedisThrottlerStorage } from './infrastructure/throttler/redis-throttler-storage.service';
 import { HealthModule } from './modules/health/health.module';
 import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -27,9 +30,23 @@ import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module
       inject: [ConfigService],
     }),
     ScheduleModule.forRoot(),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [
+          {
+            ttl: config.get<number>('THROTTLER_TTL', 60) * 1000, // agora em milissegundos
+            limit: config.get<number>('THROTTLER_LIMIT', 100),
+          },
+        ],
+        storage: new RedisThrottlerStorage(),
+      }),
+    }),
     MessagingModule,
     OrdemServicoModule,
     HealthModule,
+    AuthModule
   ],
   controllers: [],
   providers: [],
