@@ -1,5 +1,6 @@
 volumes:
   postgres-data:
+  rabbitmq-data:
 
 services:
   app:
@@ -17,6 +18,8 @@ services:
     # to ensure reliable DNS resolution in all environments
     depends_on:
       db:
+        condition: service_healthy
+      queue:
         condition: service_healthy
     networks:
       - app-network
@@ -36,14 +39,31 @@ services:
       retries: 5
       start_period: 30s
     volumes:
-      - postgres-data:/var/lib/postgresql
+      - postgres-data:/var/lib/postgresql/data
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
 
-    # Add "forwardPorts": ["5432"] to **devcontainer.json** to forward PostgreSQL locally.
-    # (Adding the "ports" property to this file will not forward from a Codespace.)
+  queue:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
 
 networks:
   app-network:
