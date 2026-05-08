@@ -5,6 +5,7 @@ import { OrdemServicoCriada } from '@domain/events/ordem-servico-criada.event';
 import { StatusInvalidoException } from '@domain/exceptions/ordem-servico.exception';
 import { OrdemServicoAlocada } from '@domain/events/ordem-servico-alocada.event';
 import { OrdemServicoCancelada } from '@domain/events/ordem-servico-cancelada.event';
+import { randomUUID } from 'crypto';
 
 @Entity('ordem_servico')
 export class OrdemServico {
@@ -32,6 +33,7 @@ export class OrdemServico {
 
   static criar(clienteId: string, veiculoId: string, perfilMonitoramentoId: string): OrdemServico {
     const os = new OrdemServico();
+    os.id = randomUUID();
     os.clienteId = clienteId;
     os.veiculoId = veiculoId;
     os.perfilMonitoramentoId = perfilMonitoramentoId;

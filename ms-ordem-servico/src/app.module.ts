@@ -1,5 +1,7 @@
+import { MessagingModule } from '@infrastructure/messaging/messaging.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { HealthModule } from './modules/health/health.module';
 import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module';
@@ -24,6 +26,8 @@ import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module
       }),
       inject: [ConfigService],
     }),
+    ScheduleModule.forRoot(),
+    MessagingModule,
     OrdemServicoModule,
     HealthModule,
   ],

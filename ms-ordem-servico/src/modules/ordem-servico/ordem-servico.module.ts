@@ -1,18 +1,43 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { EstoqueIndisponivelHandler } from './application/handlers/estoque-indisponivel.handler';
+import { EstoqueReservadoHandler } from './application/handlers/estoque-reservado.handler';
+import { AlocarOrdemServicoUseCase } from './application/use-cases/alocar-ordem-servico.use-case';
+import { CriarOrdemServicoUseCase } from './application/use-cases/criar-ordem-servico.use-case';
+import { MarcarPendenteEstoqueUseCase } from './application/use-cases/marcar-pendente-estoque.use-case';
 import { OrdemServico } from './domain/entities/ordem-servico.entity';
-import { OutboxMessage } from './infrastructure/persistence/outbox-message.entity';
+import { IdempotencyService } from './domain/services/idempotency.service';
+import { EstoqueEventConsumer } from './infrastructure/messaging/estoque-event.consumer';
+import { IdempotencyRecord } from './infrastructure/persistence/idempotency-record.entity';
 import { OrdemServicoRepository } from './infrastructure/persistence/ordem-servico.repository';
+import { OutboxMessage } from './infrastructure/persistence/outbox-message.entity';
+import { StubClienteService } from './infrastructure/services/stub-cliente.service';
+import { StubVeiculoService } from './infrastructure/services/stub-veiculo.service';
+import { StubPerfilMonitoramentoService } from './infrastructure/services/stub-perfil-monitoramento.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OrdemServico, OutboxMessage])],
+  imports: [
+    TypeOrmModule.forFeature([OrdemServico, OutboxMessage, IdempotencyRecord]),
+  ],
   providers: [
     OrdemServicoRepository,
-    {
-      provide: 'IOrdemServicoRepository',
-      useExisting: OrdemServicoRepository,
-    },
+    { provide: 'IOrdemServicoRepository', useExisting: OrdemServicoRepository },
+    CriarOrdemServicoUseCase,
+    AlocarOrdemServicoUseCase,
+    MarcarPendenteEstoqueUseCase,
+    IdempotencyService,
+    EstoqueReservadoHandler,
+    EstoqueIndisponivelHandler,
+    EstoqueEventConsumer,
+    { provide: 'IClienteService', useClass: StubClienteService },
+    { provide: 'IVeiculoService', useClass: StubVeiculoService },
+    { provide: 'IPerfilMonitoramentoService', useClass: StubPerfilMonitoramentoService },
   ],
-  exports: ['IOrdemServicoRepository'],
+  exports: [
+    'IOrdemServicoRepository',
+    CriarOrdemServicoUseCase,
+    AlocarOrdemServicoUseCase,
+    MarcarPendenteEstoqueUseCase,
+  ],
 })
 export class OrdemServicoModule { }
