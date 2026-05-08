@@ -1,6 +1,7 @@
 # volumes:
 #   postgres-data:
 #   rabbitmq-data:
+#   redis-data:
 
 services:
   app:
@@ -10,6 +11,7 @@ services:
 
     volumes:
       - ..:/workspaces:cached
+      - /var/run/docker.sock:/var/run/docker.sock
 
     # Overrides default command so things don't shut down after the process ends.
     command: sleep infinity
@@ -20,6 +22,8 @@ services:
       db:
         condition: service_healthy
       queue:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - app-network
@@ -44,6 +48,8 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
 
   queue:
     image: rabbitmq:3-management
@@ -62,8 +68,24 @@ services:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
     ports:
-      - "5672:5672"   # AMQP
+      - "5672:5672" # AMQP
       - "15672:15672" # Management UI
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # volumes:
+    #   - redis-data:/data
+    ports:
+      - "6379:6379"
 
 networks:
   app-network:
