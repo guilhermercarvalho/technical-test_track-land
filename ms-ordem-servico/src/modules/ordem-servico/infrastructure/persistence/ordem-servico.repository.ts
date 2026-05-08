@@ -24,6 +24,8 @@ export class OrdemServicoRepository implements IOrdemServicoRepository {
         await manager.save(outbox);
       }
 
+      orm.clearDomainEvents();
+
       return saved;
     });
   }
