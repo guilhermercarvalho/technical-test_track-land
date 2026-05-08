@@ -6,7 +6,8 @@
 	"service": "app",
   "runServices": [
     "app",
-    "db"
+    "db",
+    "queue"
   ],
 	"workspaceFolder": "/workspaces"
 

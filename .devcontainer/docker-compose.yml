@@ -1,6 +1,6 @@
-volumes:
-  postgres-data:
-  rabbitmq-data:
+# volumes:
+#   postgres-data:
+#   rabbitmq-data:
 
 services:
   app:
@@ -38,8 +38,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
+    # volumes:
+    #   - postgres-data:/var/lib/postgresql/data
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres
@@ -56,8 +56,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
+    # volumes:
+    #   - rabbitmq-data:/var/lib/rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
