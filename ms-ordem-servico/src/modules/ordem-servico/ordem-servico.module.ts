@@ -1,3 +1,5 @@
+import { EstoqueDisponivelNovamenteHandler } from '@infrastructure/messaging/handlers/estoque-disponivel-novamente.handler';
+import { DisponibilidadeEstoqueRecord } from '@infrastructure/persistence/disponibilidade-estoque-record.entity';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EstoqueIndisponivelHandler } from './application/handlers/estoque-indisponivel.handler';
@@ -12,12 +14,17 @@ import { IdempotencyRecord } from './infrastructure/persistence/idempotency-reco
 import { OrdemServicoRepository } from './infrastructure/persistence/ordem-servico.repository';
 import { OutboxMessage } from './infrastructure/persistence/outbox-message.entity';
 import { StubClienteService } from './infrastructure/services/stub-cliente.service';
-import { StubVeiculoService } from './infrastructure/services/stub-veiculo.service';
 import { StubPerfilMonitoramentoService } from './infrastructure/services/stub-perfil-monitoramento.service';
+import { StubVeiculoService } from './infrastructure/services/stub-veiculo.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([OrdemServico, OutboxMessage, IdempotencyRecord]),
+    TypeOrmModule.forFeature([
+      OrdemServico,
+      OutboxMessage,
+      IdempotencyRecord,
+      DisponibilidadeEstoqueRecord
+    ]),
   ],
   providers: [
     OrdemServicoRepository,
@@ -29,6 +36,7 @@ import { StubPerfilMonitoramentoService } from './infrastructure/services/stub-p
     EstoqueReservadoHandler,
     EstoqueIndisponivelHandler,
     EstoqueEventConsumer,
+    EstoqueDisponivelNovamenteHandler,
     { provide: 'IClienteService', useClass: StubClienteService },
     { provide: 'IVeiculoService', useClass: StubVeiculoService },
     { provide: 'IPerfilMonitoramentoService', useClass: StubPerfilMonitoramentoService },
