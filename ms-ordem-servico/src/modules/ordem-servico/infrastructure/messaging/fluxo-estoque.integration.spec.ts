@@ -1,26 +1,70 @@
+jest.mock('@opentelemetry/api', () => {
+  const mockContext = {
+    setValue: jest.fn(),
+    getValue: jest.fn(),
+    deleteValue: jest.fn(),
+    active: jest.fn(() => mockContext),
+    with: jest.fn((_ctx: any, fn: Function) => fn()),
+    bind: jest.fn((_ctx: any, target: any) => target),
+  };
+  const createContextKey = jest.fn((key: string) => key);
+  return {
+    context: mockContext,
+    trace: {
+      getTracer: jest.fn(() => ({
+        startSpan: jest.fn(() => ({
+          setAttribute: jest.fn(),
+          end: jest.fn(),
+          recordException: jest.fn(),
+          spanContext: jest.fn(() => ({ traceId: 'mock-trace', spanId: 'mock-span' })),
+        })),
+      })),
+      getSpan: jest.fn(() => undefined),
+      setSpan: jest.fn((ctx: any, _span: any) => ctx),
+    },
+    SpanKind: { CONSUMER: 'consumer', PRODUCER: 'producer' },
+    propagation: {
+      inject: jest.fn(),
+      extract: jest.fn(() => mockContext),
+    },
+    createContextKey,
+    ROOT_CONTEXT: mockContext,
+  };
+});
+
+jest.mock('@shared/metrics/metric.service', () => ({
+  MetricService: jest.fn().mockImplementation(() => ({
+    getCounter: jest.fn(() => ({ inc: jest.fn() })),
+    getGauge: jest.fn(() => ({ inc: jest.fn(), dec: jest.fn() })),
+    getHistogram: jest.fn(() => ({ observe: jest.fn() })),
+  })),
+}));
+
+import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
-import { EntityManager } from 'typeorm';
+import { MetricService } from '@shared/metrics/metric.service';
+import { TracingService } from '@shared/tracing/tracing.service';
 import { randomUUID } from 'crypto';
-import { OrdemServico } from '../../domain/entities/ordem-servico.entity';
-import { OutboxMessage } from '../persistence/outbox-message.entity';
-import { IdempotencyRecord } from '../persistence/idempotency-record.entity';
-import { DisponibilidadeEstoqueRecord } from '../persistence/disponibilidade-estoque-record.entity';
-import { IdempotencyService } from '../../domain/services/idempotency.service';
-import { AlocarOrdemServicoUseCase } from '../../application/use-cases/alocar-ordem-servico.use-case';
-import { MarcarPendenteEstoqueUseCase } from '../../application/use-cases/marcar-pendente-estoque.use-case';
-import { CriarOrdemServicoUseCase } from '../../application/use-cases/criar-ordem-servico.use-case';
-import { OrdemServicoRepository } from '../persistence/ordem-servico.repository';
-import { EstoqueEventConsumer } from './estoque-event.consumer';
-import { EstoqueReservadoHandler } from '../../application/handlers/estoque-reservado.handler';
+import { DataSource, EntityManager } from 'typeorm';
+import { CriarOrdemServicoDto } from '../../application/dto/criar-ordem-servico.dto';
 import { EstoqueIndisponivelHandler } from '../../application/handlers/estoque-indisponivel.handler';
+import { EstoqueReservadoHandler } from '../../application/handlers/estoque-reservado.handler';
+import { AlocarOrdemServicoUseCase } from '../../application/use-cases/alocar-ordem-servico.use-case';
+import { CriarOrdemServicoUseCase } from '../../application/use-cases/criar-ordem-servico.use-case';
+import { MarcarPendenteEstoqueUseCase } from '../../application/use-cases/marcar-pendente-estoque.use-case';
+import { OrdemServico } from '../../domain/entities/ordem-servico.entity';
+import { IdempotencyService } from '../../domain/services/idempotency.service';
+import { DisponibilidadeEstoqueRecord } from '../persistence/disponibilidade-estoque-record.entity';
+import { IdempotencyRecord } from '../persistence/idempotency-record.entity';
+import { OrdemServicoRepository } from '../persistence/ordem-servico.repository';
+import { OutboxMessage } from '../persistence/outbox-message.entity';
+import { StubClienteService } from '../services/stub-cliente.service';
+import { StubPerfilMonitoramentoService } from '../services/stub-perfil-monitoramento.service';
+import { StubVeiculoService } from '../services/stub-veiculo.service';
+import { EstoqueEventConsumer } from './estoque-event.consumer';
 import { EstoqueReverificacaoJob } from './estoque-reverificacao.job';
 import { EstoqueDisponivelNovamenteHandler } from './handlers/estoque-disponivel-novamente.handler';
-import { StubClienteService } from '../services/stub-cliente.service';
-import { StubVeiculoService } from '../services/stub-veiculo.service';
-import { StubPerfilMonitoramentoService } from '../services/stub-perfil-monitoramento.service';
-import { CriarOrdemServicoDto } from '../../application/dto/criar-ordem-servico.dto';
 
 describe('Fluxo Completo de Estoque (Integration)', () => {
   let module: TestingModule;
@@ -33,6 +77,7 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
   let idempotencyService: IdempotencyService;
   let entityManager: EntityManager;
   let amqpMock: jest.Mocked<AmqpConnection>;
+  let dataSource: DataSource;
 
   beforeAll(async () => {
     amqpMock = {
@@ -43,7 +88,7 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
       imports: [
         TypeOrmModule.forRoot({
           type: 'postgres',
-          url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@db:5432/postgres?schema=public',
+          url: process.env.DATABASE_URL,
           entities: [OrdemServico, OutboxMessage, IdempotencyRecord, DisponibilidadeEstoqueRecord],
           synchronize: true,
           dropSchema: true,
@@ -66,6 +111,29 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
         { provide: 'IVeiculoService', useClass: StubVeiculoService },
         { provide: 'IPerfilMonitoramentoService', useClass: StubPerfilMonitoramentoService },
         { provide: AmqpConnection, useValue: amqpMock },
+        {
+          provide: TracingService,
+          useValue: {
+            extractContext: jest.fn().mockReturnValue({}),
+            startSpan: jest.fn().mockReturnValue({
+              setAttribute: jest.fn(),
+              end: jest.fn(),
+            }),
+            getActiveSpan: () => undefined,
+            injectContext: jest.fn().mockReturnValue({}),
+            withActiveSpan: jest.fn((_name: string, _attrs: any, fn: Function) =>
+              fn({ setAttribute: jest.fn(), end: jest.fn() }),
+            ),
+          },
+        },
+        {
+          provide: MetricService,
+          useValue: {
+            getCounter: jest.fn().mockReturnValue({ inc: jest.fn() }),
+            getGauge: jest.fn().mockReturnValue({ inc: jest.fn(), dec: jest.fn() }),
+            getHistogram: jest.fn().mockReturnValue({ observe: jest.fn() }),
+          },
+        },
       ],
     }).compile();
 
@@ -77,6 +145,7 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
     disponibilidadeHandler = module.get<EstoqueDisponivelNovamenteHandler>(EstoqueDisponivelNovamenteHandler);
     idempotencyService = module.get<IdempotencyService>(IdempotencyService);
     entityManager = module.get<EntityManager>(EntityManager);
+    dataSource = module.get(DataSource);
   });
 
   afterAll(async () => {
@@ -84,21 +153,20 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
   });
 
   beforeEach(async () => {
-    await entityManager.clear(DisponibilidadeEstoqueRecord);
-    await entityManager.clear(IdempotencyRecord);
-    await entityManager.clear(OrdemServico);
     jest.clearAllMocks();
   });
 
   it('deve percorrer o fluxo CRIADA → PENDENTE_ESTOQUE → ALOCADA via consumidor', async () => {
-    // 1. Cria OS
     const dto = new CriarOrdemServicoDto();
     dto.clienteId = randomUUID();
     dto.veiculoId = randomUUID();
     dto.perfilMonitoramentoId = randomUUID();
+
     const os = await criarUseCase.execute(dto);
 
-    // 2. Consome evento EstoqueIndisponivel (simula estoque indisponível)
+    const verifica = await entityManager.findOne(OrdemServico, { where: { id: os.id } });
+    console.log('OS existe?', verifica);
+
     const msgIndisponivel = {
       ordemServicoId: os.id,
       dispositivosFaltantes: ['GPS'],
@@ -112,7 +180,6 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
     let osAtualizada = await entityManager.findOne(OrdemServico, { where: { id: os.id } });
     expect(osAtualizada!.status).toBe('PENDENTE_ESTOQUE');
 
-    // 3. Consome evento EstoqueReservado (estoque disponível)
     const msgReservado = {
       ordemServicoId: os.id,
       dispositivosReservados: ['GPS'],
@@ -144,18 +211,14 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
       properties: { headers: {} },
     };
 
-    // Processa uma vez
     await consumer.handleEstoqueEvent(msg, raw);
-    // Processa novamente (deve ser ignorado)
     await consumer.handleEstoqueEvent(msg, raw);
 
-    // O status não deve ter sido alterado (o handler mockado apenas logaria, mas como o handler real é usado, a OS estaria alocada)
     const osAtualizada = await entityManager.findOne(OrdemServico, { where: { id: os.id } });
-    expect(osAtualizada!.status).toBe('ALOCADA'); // primeira vez alocou, segunda foi ignorada
+    expect(osAtualizada!.status).toBe('ALOCADA');
   });
 
   it('deve disparar re‑verificação apenas se houver disponibilidade recente', async () => {
-    // Cria duas OS pendentes
     const os1 = new OrdemServico();
     os1.id = randomUUID();
     os1.clienteId = randomUUID();
@@ -172,13 +235,9 @@ describe('Fluxo Completo de Estoque (Integration)', () => {
     os2.status = 'PENDENTE_ESTOQUE' as any;
     await entityManager.save(os2);
 
-    // Registra disponibilidade apenas para OS1
     await disponibilidadeHandler.handle({ aggregateId: os1.id } as any);
-
-    // Executa o job
     await reverificacaoJob.verificarPendentes();
 
-    // Apenas OS1 teve evento republicado
     const calls = amqpMock.publish.mock.calls;
     const republicados = calls.filter(call => call[0] === 'ordem-servico.exchange' && call[1] === 'os.criada');
     expect(republicados.length).toBe(1);

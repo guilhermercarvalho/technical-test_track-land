@@ -40,12 +40,12 @@ describe('OrdemServicoRepository (Integration)', () => {
   });
 
   it('deve persistir OrdemServico e OutboxMessage na mesma transação', async () => {
-    const os = new OrdemServico();
-    os.clienteId = '11111111-1111-1111-1111-111111111111';
-    os.veiculoId = '22222222-2222-2222-2222-222222222222';
-    os.perfilMonitoramentoId = '33333333-3333-3333-3333-333333333333';
-
-    const evento = { constructor: { name: 'OrdemServicoCriada' }, id: os.id };
+    const os = OrdemServico.criar(
+      '11111111-1111-1111-1111-111111111111',
+      '22222222-2222-2222-2222-222222222222',
+      '33333333-3333-3333-3333-333333333333'
+    );
+    const evento = os.domainEvents[0];
 
     const saved = await repo.save(os, evento);
 

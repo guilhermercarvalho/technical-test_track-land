@@ -42,7 +42,7 @@ export class OrdemServicoController {
     if (!clienteId) {
       throw new UnauthorizedException('Token não fornecido ou inválido');
     }
-    const os = await this.criarOrdemServicoUseCase.execute(clienteId, dto);
+    const os = await this.criarOrdemServicoUseCase.execute(dto);
     return os;
   }
 

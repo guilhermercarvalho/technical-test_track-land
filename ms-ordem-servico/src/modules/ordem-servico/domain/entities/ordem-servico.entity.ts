@@ -1,15 +1,15 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { StatusOS } from '../value-objects/status-os.enum';
 import { DomainEvent } from '@domain/events/domain-event.interface';
-import { OrdemServicoCriada } from '@domain/events/ordem-servico-criada.event';
-import { StatusInvalidoException } from '@domain/exceptions/ordem-servico.exception';
 import { OrdemServicoAlocada } from '@domain/events/ordem-servico-alocada.event';
 import { OrdemServicoCancelada } from '@domain/events/ordem-servico-cancelada.event';
+import { OrdemServicoCriada } from '@domain/events/ordem-servico-criada.event';
+import { StatusInvalidoException } from '@domain/exceptions/ordem-servico.exception';
 import { randomUUID } from 'crypto';
+import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
+import { StatusOS } from '../value-objects/status-os.enum';
 
 @Entity('ordem_servico')
 export class OrdemServico {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryColumn('uuid')
   id!: string;
 
   @Column({ type: 'uuid' })

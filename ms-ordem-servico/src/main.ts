@@ -1,13 +1,22 @@
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common'; // removemos Logger daqui
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import { Logger } from 'nestjs-pino'; // import correto para substituir o logger nativo
 import { AppModule } from './app.module';
+import { startTracing } from './infrastructure/tracing/tracing';
 import { DomainExceptionFilter } from './modules/ordem-servico/infrastructure/filters/domain-exception.filter';
 
+startTracing('ms-ordem-servico');
+
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,            // importante: bufferiza logs até o Logger ser configurado
+  });
+
+  const logger =app.get(Logger);
+  app.useLogger(logger)
 
   const configService = app.get(ConfigService);
   const port = configService.get<number>('PORT', 3000);
@@ -16,9 +25,11 @@ async function bootstrap() {
   app.enableCors({
     origin: (configService.get<string>('CORS_ORIGIN') || '*').split(','),
     methods: 'GET,POST,PATCH,DELETE',
-  })
+  });
 
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
   app.useGlobalFilters(new DomainExceptionFilter());
 
   const config = new DocumentBuilder()
@@ -33,6 +44,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(port);
-  console.log(`ms-ordem-servico rodando na porta ${port}`);
+  logger.log(`ms-ordem-servico rodando na porta ${port}`);   // usa o logger do nestjs-pino
 }
 bootstrap();

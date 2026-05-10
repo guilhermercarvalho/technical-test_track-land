@@ -4,13 +4,19 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { MetricsModule } from './infrastructure/metrics/metrics.module';
 import { RedisThrottlerStorage } from './infrastructure/throttler/redis-throttler-storage.service';
+import { TracingModule } from './infrastructure/tracing/tracing.module';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module';
-import { AuthModule } from './modules/auth/auth.module';
+import { LoggerModule } from './infrastructure/logger/logger.module';
 
 @Module({
   imports: [
+    LoggerModule,
+    MetricsModule,
+    TracingModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',

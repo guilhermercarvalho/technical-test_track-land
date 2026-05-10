@@ -1,5 +1,7 @@
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { Injectable } from '@nestjs/common';
+import { SpanKind } from '@opentelemetry/api';
+import { TracingService } from '@shared/tracing/tracing.service';
 
 /**
  * Publicador de eventos de Ordem de Serviço.
@@ -14,7 +16,10 @@ import { Injectable } from '@nestjs/common';
  */
 @Injectable()
 export class OrdemServicoPublisher {
-  constructor(private readonly amqpConnection: AmqpConnection) { }
+  constructor(
+    private readonly amqpConnection: AmqpConnection,
+    private readonly tracingService: TracingService,
+  ) { }
 
   async publicarOrdemServicoCriada(payload: {
     aggregateId: string;
@@ -22,11 +27,25 @@ export class OrdemServicoPublisher {
     veiculoId: string;
     perfilMonitoramentoId: string;
   }): Promise<void> {
-    await this.amqpConnection.publish(
-      'ordem-servico.exchange',
-      'os.criada',
-      payload,
-      { persistent: true },
-    );
+    const span = this.tracingService.startSpan('ordem-servico.exchange publish', {
+      kind: SpanKind.PRODUCER,
+      attributes: {
+        'messaging.system': 'rabbitmq',
+        'messaging.destination.name': 'ordem-servico.exchange',
+        'messaging.operation': 'publish',
+      }
+    })
+
+    try {
+      const headers = this.tracingService.injectContext({});
+      await this.amqpConnection.publish(
+        'ordem-servico.exchange',
+        'os.criada',
+        payload,
+        { persistent: true, headers },
+      );
+    } finally {
+      span.end();
+    }
   }
 }

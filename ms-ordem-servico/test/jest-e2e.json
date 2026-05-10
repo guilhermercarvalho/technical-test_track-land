@@ -11,6 +11,7 @@
     "^.+\\.(t|j)s$": "ts-jest"
   },
   "moduleNameMapper": {
+    "^@shared/(.*)$": "<rootDir>/src/infrastructure/$1",
     "^@domain/(.*)$": "<rootDir>/src/modules/ordem-servico/domain/$1",
     "^@application/(.*)$": "<rootDir>/src/modules/ordem-servico/application/$1",
     "^@infrastructure/(.*)$": "<rootDir>/src/modules/ordem-servico/infrastructure/$1"

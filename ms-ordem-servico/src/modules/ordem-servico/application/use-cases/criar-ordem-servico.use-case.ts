@@ -1,7 +1,9 @@
 import { OrdemServico } from '@domain/entities/ordem-servico.entity';
-import type { IOrdemServicoRepository } from '@domain/repositories/ordem-servico.repository.interface';
-import { Inject, Injectable } from '@nestjs/common';
 import { ResourceNotFoundException } from '@domain/exceptions/resource-not-found.exception';
+import type { IOrdemServicoRepository } from '@domain/repositories/ordem-servico.repository.interface';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { MetricService } from '@shared/metrics/metric.service';
+import { TracingService } from '@shared/tracing/tracing.service';
 import { CriarOrdemServicoDto } from '../dto/criar-ordem-servico.dto';
 import type { IClienteService } from '../ports/cliente-service.port';
 import type { IPerfilMonitoramentoService } from '../ports/perfil-monitoramento-service.port';
@@ -9,6 +11,8 @@ import type { IVeiculoService } from '../ports/veiculo-service.port';
 
 @Injectable()
 export class CriarOrdemServicoUseCase {
+  private readonly logger = new Logger(CriarOrdemServicoUseCase.name);
+
   constructor(
     @Inject('IOrdemServicoRepository')
     private readonly ordemServicoRepo: IOrdemServicoRepository,
@@ -18,13 +22,22 @@ export class CriarOrdemServicoUseCase {
     private readonly veiculoService: IVeiculoService,
     @Inject('IPerfilMonitoramentoService')
     private readonly perfilService: IPerfilMonitoramentoService,
+    private readonly tracingService: TracingService,
+    private readonly metricService: MetricService,
   ) { }
 
-  async execute(clienteId: string, dto: CriarOrdemServicoDto): Promise<OrdemServico> {
-    // Valida se os recursos referenciados existem
-    const clienteExiste = await this.clienteService.exists(clienteId);
+  async execute(dto: CriarOrdemServicoDto): Promise<OrdemServico> {
+    this.logger.log({ msg: 'Iniciando criação de OS', dto });
+
+    const activeSpan = this.tracingService.getActiveSpan();
+    if (activeSpan) {
+      activeSpan.setAttribute('cliente.id', dto.clienteId);
+      activeSpan.setAttribute('tipo_operacao', 'criar_os');
+    }
+
+    const clienteExiste = await this.clienteService.exists(dto.clienteId);
     if (!clienteExiste) {
-      throw new ResourceNotFoundException('Cliente', clienteId);
+      throw new ResourceNotFoundException('Cliente', dto.clienteId);
     }
 
     const veiculoExiste = await this.veiculoService.exists(dto.veiculoId);
@@ -37,12 +50,21 @@ export class CriarOrdemServicoUseCase {
       throw new ResourceNotFoundException('Perfil de monitoramento', dto.perfilMonitoramentoId);
     }
 
-    // Cria e persiste a OS (o evento já é registrado internamente)
-    const os = OrdemServico.criar(
-      clienteId,
-      dto.veiculoId,
-      dto.perfilMonitoramentoId,
-    );
-    return this.ordemServicoRepo.save(os, os.domainEvents[0]);
+    const os = OrdemServico.criar(dto.clienteId, dto.veiculoId, dto.perfilMonitoramentoId);
+
+    if (activeSpan) {
+      activeSpan.setAttribute('ordem_servico.id', os.id);
+      activeSpan.setAttribute('ordem_servico.status', os.status);
+    }
+
+    const counter = this.metricService.getCounter('ms_ordem_servico_ordem_servico_criada_total', {
+      description: 'Total de ordens de serviço criadas',
+      labelNames: ['perfil_id', 'status'],
+    });
+    counter.inc({ perfil_id: dto.perfilMonitoramentoId, status: 'CRIADA' }, 1);
+
+    const saved = await this.ordemServicoRepo.save(os, os.domainEvents[0]);
+    this.logger.log({ msg: 'Ordem de serviço criada com sucesso', osId: saved.id });
+    return saved;
   }
 }

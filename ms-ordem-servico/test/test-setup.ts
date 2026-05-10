@@ -2,7 +2,6 @@ import { PostgreSqlContainer, StartedPostgreSqlContainer } from "@testcontainers
 import { RabbitMQContainer, StartedRabbitMQContainer } from "@testcontainers/rabbitmq";
 import { RedisContainer, StartedRedisContainer } from "@testcontainers/redis";
 import { execSync } from "child_process";
-
 let postgresContainer: StartedPostgreSqlContainer;
 let rabbitContainer: StartedRabbitMQContainer;
 let redisContainer: StartedRedisContainer;
@@ -36,10 +35,10 @@ export async function setup() {
   process.env.THROTTLER_LIMIT = "100";
 
   // 5. Rodar migrations
-  execSync(
-    "npx ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:run -d src/infrastructure/data-source.ts",
-    { env: { ...process.env }, stdio: "inherit" }
-  );
+  // execSync(
+  //   "npx ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js migration:run -d src/infrastructure/data-source.ts",
+  //   { env: { ...process.env }, stdio: "inherit" }
+  // );
 }
 
 export async function teardown() {

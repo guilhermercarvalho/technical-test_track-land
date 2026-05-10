@@ -1,6 +1,50 @@
+jest.mock('@opentelemetry/api', () => {
+  const mockContext = {
+    setValue: jest.fn(),
+    getValue: jest.fn(),
+    deleteValue: jest.fn(),
+    active: jest.fn(() => mockContext),
+    with: jest.fn((_ctx: any, fn: Function) => fn()),
+    bind: jest.fn((_ctx: any, target: any) => target),
+  };
+  const createContextKey = jest.fn((key: string) => key);
+  return {
+    context: mockContext,
+    trace: {
+      getTracer: jest.fn(() => ({
+        startSpan: jest.fn(() => ({
+          setAttribute: jest.fn(),
+          end: jest.fn(),
+          recordException: jest.fn(),
+          spanContext: jest.fn(() => ({ traceId: 'mock-trace', spanId: 'mock-span' })),
+        })),
+      })),
+      getSpan: jest.fn(() => undefined),
+      setSpan: jest.fn((ctx: any, _span: any) => ctx),
+    },
+    SpanKind: { CONSUMER: 'consumer', PRODUCER: 'producer' },
+    propagation: {
+      inject: jest.fn(),
+      extract: jest.fn(() => mockContext),
+    },
+    createContextKey,
+    ROOT_CONTEXT: mockContext,
+  };
+});
+
+jest.mock('@shared/metrics/metric.service', () => ({
+  MetricService: jest.fn().mockImplementation(() => ({
+    getCounter: jest.fn(() => ({ inc: jest.fn() })),
+    getGauge: jest.fn(() => ({ inc: jest.fn(), dec: jest.fn() })),
+    getHistogram: jest.fn(() => ({ observe: jest.fn() })),
+  })),
+}));
+
 import { AmqpConnection } from '@golevelup/nestjs-rabbitmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { MetricService } from '@shared/metrics/metric.service';
+import { TracingService } from '@shared/tracing/tracing.service';
 import { randomUUID } from 'crypto';
 import { EntityManager } from 'typeorm';
 import { EstoqueIndisponivelHandler } from '../../application/handlers/estoque-indisponivel.handler';
@@ -55,6 +99,29 @@ describe('EstoqueEventConsumer (Integration - Fluxo completo)', () => {
         OrdemServicoRepository,
         { provide: 'IOrdemServicoRepository', useExisting: OrdemServicoRepository },
         { provide: AmqpConnection, useValue: amqpMock },
+        {
+          provide: TracingService,
+          useValue: {
+            extractContext: jest.fn().mockReturnValue({}),
+            startSpan: jest.fn().mockReturnValue({
+              setAttribute: jest.fn(),
+              end: jest.fn(),
+            }),
+            getActiveSpan: () => undefined,
+            injectContext: jest.fn().mockReturnValue({}),
+            withActiveSpan: jest.fn((_name: string, _attrs: any, fn: Function) =>
+              fn({ setAttribute: jest.fn(), end: jest.fn() }),
+            ),
+          },
+        },
+        {
+          provide: MetricService,
+          useValue: {
+            getCounter: jest.fn().mockReturnValue({ inc: jest.fn() }),
+            getGauge: jest.fn().mockReturnValue({ inc: jest.fn(), dec: jest.fn() }),
+            getHistogram: jest.fn().mockReturnValue({ observe: jest.fn() }),
+          },
+        },
       ],
     }).compile();
 
@@ -62,7 +129,6 @@ describe('EstoqueEventConsumer (Integration - Fluxo completo)', () => {
     idempotencyService = module.get<IdempotencyService>(IdempotencyService);
     entityManager = module.get<EntityManager>(EntityManager);
 
-    // Garante a existência da tabela antes de qualquer teste
     await entityManager.query(`
       CREATE TABLE IF NOT EXISTS "idempotency_records" (
         "id" uuid NOT NULL,
@@ -79,13 +145,12 @@ describe('EstoqueEventConsumer (Integration - Fluxo completo)', () => {
   });
 
   beforeEach(async () => {
-    await entityManager.clear(IdempotencyRecord);
-    await entityManager.clear(OrdemServico);
     jest.clearAllMocks();
   });
 
   it('deve processar evento EstoqueReservado com sucesso', async () => {
     const os = new OrdemServico();
+    os.id = randomUUID();
     os.clienteId = randomUUID();
     os.veiculoId = randomUUID();
     os.perfilMonitoramentoId = randomUUID();
@@ -128,6 +193,7 @@ describe('EstoqueEventConsumer (Integration - Fluxo completo)', () => {
     reservadoHandlerMock.handle.mockRejectedValueOnce(new Error('DB down'));
 
     const os = new OrdemServico();
+    os.id = randomUUID();
     os.clienteId = randomUUID();
     os.veiculoId = randomUUID();
     os.perfilMonitoramentoId = randomUUID();
@@ -153,6 +219,7 @@ describe('EstoqueEventConsumer (Integration - Fluxo completo)', () => {
     reservadoHandlerMock.handle.mockRejectedValueOnce(new Error('DB down'));
 
     const os = new OrdemServico();
+    os.id = randomUUID();
     os.clienteId = randomUUID();
     os.veiculoId = randomUUID();
     os.perfilMonitoramentoId = randomUUID();

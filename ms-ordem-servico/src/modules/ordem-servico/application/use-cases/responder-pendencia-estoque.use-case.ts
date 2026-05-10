@@ -2,6 +2,8 @@ import { OrdemServicoNaoEncontradaException, StatusInvalidoException } from '@do
 import type { IOrdemServicoRepository } from '@domain/repositories/ordem-servico.repository.interface';
 import { IdempotencyService } from '@domain/services/idempotency.service';
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { MetricService } from '@shared/metrics/metric.service';
+import { TracingService } from '@shared/tracing/tracing.service';
 import { DecisaoPendencia, ResponderPendenciaDto } from '../dto/responder-pendencia.dto';
 
 @Injectable()
@@ -10,41 +12,58 @@ export class ResponderPendenciaEstoqueUseCase {
     @Inject('IOrdemServicoRepository')
     private readonly ordemServicoRepo: IOrdemServicoRepository,
     private readonly idempotencyService: IdempotencyService,
+    private readonly tracingService: TracingService,
+    private readonly metricService: MetricService,
   ) { }
 
   async execute(ordemServicoId: string, dto: ResponderPendenciaDto, clienteId: string): Promise<void> {
-    // 1. Bloquear acesso a OS que não pertence ao cliente
     const os = await this.ordemServicoRepo.findById(ordemServicoId);
-    if (!os) {
-      throw new OrdemServicoNaoEncontradaException(ordemServicoId);
-    }
-    if (os.clienteId !== clienteId) {
-      throw new ForbiddenException('Esta Ordem de Serviço pertence a outro cliente');
+    if (!os) throw new OrdemServicoNaoEncontradaException(ordemServicoId);
+    if (os.clienteId !== clienteId) throw new ForbiddenException('Esta Ordem de Serviço pertence a outro cliente');
+    if (os.status !== 'PENDENTE_ESTOQUE') throw new StatusInvalidoException(os.status, 'decisão de pendência');
+
+    const span = this.tracingService.getActiveSpan();
+    if (span) {
+      span.setAttribute('ordem_servico.id', os.id);
+      span.setAttribute('ordem_servico.status_antes', os.status);
+      span.setAttribute('decisao', dto.decisao);
+      span.setAttribute('cliente.id', clienteId);
+      span.setAttribute('tipo_operacao', 'responder_pendencia_estoque');
     }
 
-    // 2. Validar estado atual
-    if (os.status !== 'PENDENTE_ESTOQUE') {
-      throw new StatusInvalidoException(os.status, 'decisão de pendência');
-    }
-
-    // 3. Verificar idempotência
-    const idempotencyKey = `DECISAO_CLIENTE:${ordemServicoId}`;
     const jaProcessado = await this.idempotencyService.isDuplicate('DECISAO_CLIENTE', ordemServicoId);
     if (jaProcessado) {
+      if (span) {
+        span.setAttribute('idempotent_skip', true);
+        span.setAttribute('idempotent_key', `DECISAO_CLIENTE:${ordemServicoId}`);
+      }
       return;
     }
 
-    // 4. Aplicar a decisão
     if (dto.decisao === DecisaoPendencia.CANCELAR) {
       os.cancelar();
-      const eventoCancelamento = os.domainEvents[0];            // OrdemServicoCancelada
+      const eventoCancelamento = os.domainEvents[0];
       await this.ordemServicoRepo.save(os, eventoCancelamento);
+
+      const counter = this.metricService.getCounter('ms_ordem_servico_ordem_servico_cancelada_total', {
+        description: 'Total de ordens de serviço canceladas',
+        labelNames: ['perfil_id', 'status'],
+      });
+      counter.inc({ perfil_id: os.perfilMonitoramentoId, status: 'CANCELADA' }, 1);
+
+      const gauge = this.metricService.getGauge('ms_ordem_servico_ordem_servico_pendente_estoque_ativa', {
+        description: 'Número atual de OS no estado PENDENTE_ESTOQUE',
+        labelNames: ['perfil_id'],
+      });
+      gauge.dec({ perfil_id: os.perfilMonitoramentoId }, 1);
     } else {
-      // AGUARDAR → mantém estado PENDENTE_ESTOQUE (a re‑verificação já está ativa)
       await this.ordemServicoRepo.save(os);
     }
 
-    // 5. Marcar como processada
+    if (span) {
+      span.setAttribute('ordem_servico.status_depois', os.status);
+    }
+
     await this.idempotencyService.markAsProcessed('DECISAO_CLIENTE', ordemServicoId);
   }
 }
