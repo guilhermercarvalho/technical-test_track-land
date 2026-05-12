@@ -1,0 +1,26 @@
+{
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "test/contracts/.*\\.spec\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "testTimeout": 30000,
+  "moduleNameMapper": {
+    "^src/(.*)$": "<rootDir>/src/$1",
+    "^@shared/(.*)$": "<rootDir>/src/infrastructure/$1",
+    "^@domain/(.*)$": "<rootDir>/src/modules/ordem-servico/domain/$1",
+    "^@application/(.*)$": "<rootDir>/src/modules/ordem-servico/application/$1",
+    "^@infrastructure/(.*)$": "<rootDir>/src/modules/ordem-servico/infrastructure/$1"
+  },
+  "globals": {
+    "ts-jest": {
+      "tsconfig": "<rootDir>/tsconfig.test.json"
+    }
+  }
+}

@@ -1,12 +1,13 @@
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { RabbitMQContainer, StartedRabbitMQContainer } from "@testcontainers/rabbitmq";
 import { RedisContainer, StartedRedisContainer } from "@testcontainers/redis";
-import { execSync } from "child_process";
 let postgresContainer: StartedPostgreSqlContainer;
 let rabbitContainer: StartedRabbitMQContainer;
 let redisContainer: StartedRedisContainer;
 
 export async function setup() {
+  process.env.NODE_ENV = 'test';
+
   // 1. Iniciar PostgreSQL
   postgresContainer = await new PostgreSqlContainer("postgres:16-alpine")
     .withDatabase("postgres")

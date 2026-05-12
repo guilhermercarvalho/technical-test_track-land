@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "EstoqueReservadoEvent": {
+      "type": "object",
+      "required": [
+        "ordemServicoId",
+        "dispositivosReservados"
+      ],
+      "properties": {
+        "ordemServicoId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "dispositivosReservados": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "EstoqueIndisponivelEvent": {
+      "type": "object",
+      "required": [
+        "ordemServicoId",
+        "dispositivosFaltantes"
+      ],
+      "properties": {
+        "ordemServicoId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "dispositivosFaltantes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}
