@@ -1,8 +1,12 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { IsString } from 'class-validator';
 
 class CredentialsDto {
+  @IsString()
   username!: string;
+
+  @IsString()
   password!: string;
 }
 

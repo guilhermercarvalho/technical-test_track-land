@@ -11,6 +11,7 @@ export class AuthService {
 
   async login(username: string, password: string): Promise<{ access_token: string }> {
     const user = await this.usersService.validateUser(username, password);
+    // CORRETO: usa clientId (inglês)
     const payload = { sub: user.id, username: user.username, clientId: user.clientId };
     return {
       access_token: this.jwtService.sign(payload),
