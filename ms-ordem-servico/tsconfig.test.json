@@ -4,8 +4,28 @@
     "rootDir": ".",
     "outDir": "./dist-test",
     "noEmit": true,
-    "ignoreDeprecations": "6.0"
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "@domain/*": [
+        "src/modules/ordem-servico/domain/*"
+      ],
+      "@application/*": [
+        "src/modules/ordem-servico/application/*"
+      ],
+      "@infrastructure/*": [
+        "src/modules/ordem-servico/infrastructure/*"
+      ],
+      "@shared/*": [
+        "src/infrastructure/*"
+      ]
+    }
   },
-  "include": ["src/**/*", "test/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": [
+    "src/**/*",
+    "test/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }
