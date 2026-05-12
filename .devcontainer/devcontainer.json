@@ -8,7 +8,10 @@
     "app",
     "db",
     "queue",
-    "redis"
+    "redis",
+    "otel-collector",
+    "prometheus",
+    "grafana"
   ],
   "workspaceFolder": "/workspaces",
   "mounts": [
