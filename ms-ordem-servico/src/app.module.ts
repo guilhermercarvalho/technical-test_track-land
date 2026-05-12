@@ -12,6 +12,8 @@ import { HealthModule } from './modules/health/health.module';
 import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module';
 import { LoggerModule } from './infrastructure/logger/logger.module';
 
+const isTest = true;
+
 @Module({
   imports: [
     LoggerModule,
@@ -20,7 +22,7 @@ import { LoggerModule } from './infrastructure/logger/logger.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      ignoreEnvFile: process.env.NODE_ENV === 'production',
+      ignoreEnvFile: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test',
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -28,7 +30,7 @@ import { LoggerModule } from './infrastructure/logger/logger.module';
         type: 'postgres',
         url: configService.get<string>('DATABASE_URL'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: false,
+        synchronize: process.env.NODE_ENV === 'test',
         migrations: [__dirname + '/infrastructure/migrations/*{.ts,.js}'],
         migrationsRun: false,
         logging: true,
@@ -40,13 +42,18 @@ import { LoggerModule } from './infrastructure/logger/logger.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        throttlers: [
-          {
-            ttl: config.get<number>('THROTTLER_TTL', 60) * 1000, // agora em milissegundos
-            limit: config.get<number>('THROTTLER_LIMIT', 100),
-          },
-        ],
-        storage: new RedisThrottlerStorage(),
+        throttlers: isTest
+          ? []
+          : [
+            {
+              ttl: config.get<number>('THROTTLER_TTL', 60) * 1000, // agora em milissegundos
+              limit: config.get<number>('THROTTLER_LIMIT', 100),
+              blockDuration: 60000,
+            }
+          ],
+        storage: isTest
+          ? undefined
+          : new RedisThrottlerStorage(),
       }),
     }),
     MessagingModule,

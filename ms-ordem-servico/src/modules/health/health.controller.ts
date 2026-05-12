@@ -8,6 +8,8 @@ import {
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager } from 'typeorm';
 import { RabbitmqHealthIndicator } from './indicators/rabbitmq.health';
+import { RedisHealthIndicator } from './indicators/redis.health';
+import { OTelHealthIndicator } from './indicators/otel.health';
 
 @Controller('health')
 export class HealthController {
@@ -15,6 +17,8 @@ export class HealthController {
     private health: HealthCheckService,
     private db: TypeOrmHealthIndicator,
     private rabbitmq: RabbitmqHealthIndicator,
+    private redis: RedisHealthIndicator,
+    private otel: OTelHealthIndicator,
     @InjectEntityManager()
     private entityManager: EntityManager
   ) { }
@@ -32,6 +36,8 @@ export class HealthController {
     return this.health.check([
       () => this.db.pingCheck('database', { timeout: 3000 }),
       () => this.rabbitmq.isHealthy('rabbitmq'),
+      () => this.redis.isHealthy('redis'),
+      () => this.otel.isHealthy('otel')
     ]);
   }
 

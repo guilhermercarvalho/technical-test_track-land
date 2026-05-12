@@ -1,27 +1,25 @@
+import { OutboxMessage } from '@infrastructure/persistence/outbox-message.entity';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TerminusModule } from '@nestjs/terminus';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { PrometheusModule } from '@willsoto/nestjs-prometheus';
-import { OutboxMessage } from '../ordem-servico/infrastructure/persistence/outbox-message.entity';
 import { HealthController } from './health.controller';
 import { RabbitmqHealthIndicator } from './indicators/rabbitmq.health';
+import { RedisHealthIndicator } from './indicators/redis.health';
 import { DlqMetricsService } from './metrics/dlq-metrics.service';
+import { OTelHealthIndicator } from './indicators/otel.health';
 
 @Module({
   imports: [
     TerminusModule,
     TypeOrmModule.forFeature([OutboxMessage]),
     ConfigModule,
-    PrometheusModule.register({
-      defaultMetrics: {
-        enabled: true,
-      },
-    }),
   ],
   controllers: [HealthController],
   providers: [
     RabbitmqHealthIndicator,
+    RedisHealthIndicator,
+    OTelHealthIndicator,
     DlqMetricsService,
   ],
 })
