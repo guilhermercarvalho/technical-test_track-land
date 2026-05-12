@@ -3,9 +3,10 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OutboxMessage } from '../persistence/outbox-message.entity';
+import { MessagingShutdownService } from './messaging-shutdown.service';
+import { MessagingTopologyService } from './messaging-topology.service';
 import { OrdemServicoPublisher } from './ordem-servico.publisher';
 import { OutboxPublisherService } from './outbox-publisher.service';
-import { MessagingShutdownService } from './messaging-shutdown.service';
 
 @Global()
 @Module({
@@ -29,11 +30,12 @@ import { MessagingShutdownService } from './messaging-shutdown.service';
     OrdemServicoPublisher,
     OutboxPublisherService,
     MessagingShutdownService,
+    MessagingTopologyService,
   ],
   exports: [
     OrdemServicoPublisher,
     OutboxPublisherService,
-    RabbitMQModule
+    RabbitMQModule,
   ],
 })
 export class MessagingModule { }

@@ -1,17 +1,14 @@
+import { EstoqueIndisponivelHandler } from '@application/handlers/estoque-indisponivel.handler';
+import { EstoqueReservadoHandler } from '@application/handlers/estoque-reservado.handler';
+import { EstoqueIndisponivelEventDto, EstoqueReservadoEventDto } from '@application/ports/estoque-event-dtos';
+import { EstoqueEventType } from '@domain/events/estoque-event-types.enum';
+import { IdempotencyService } from '@domain/services/idempotency.service';
 import { AmqpConnection, Nack, RabbitSubscribe } from '@golevelup/nestjs-rabbitmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { context, SpanKind, trace } from '@opentelemetry/api';
+import { TracingService } from '@shared/tracing/tracing.service';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { TracingService } from '@shared/tracing/tracing.service';
-import { EstoqueIndisponivelHandler } from '../../application/handlers/estoque-indisponivel.handler';
-import { EstoqueReservadoHandler } from '../../application/handlers/estoque-reservado.handler';
-import {
-  EstoqueIndisponivelEventDto,
-  EstoqueReservadoEventDto,
-} from '../../application/ports/estoque-event-dtos';
-import { EstoqueEventType } from '../../domain/events/estoque-event-types.enum';
-import { IdempotencyService } from '../../domain/services/idempotency.service';
 
 @Injectable()
 export class EstoqueEventConsumer {
@@ -32,7 +29,7 @@ export class EstoqueEventConsumer {
     queueOptions: {
       durable: true,
       deadLetterExchange: 'ordem-servico.dlx',
-      messageTtl: 10000,
+      // messageTtl removido – a fila não expira mensagens automaticamente
     },
     createQueueIfNotExists: true,
   })
@@ -66,7 +63,6 @@ export class EstoqueEventConsumer {
         }
 
         const aggregateId = dto.ordemServicoId;
-
         span.setAttribute('ordem_servico.id', aggregateId);
 
         // 2. Verificar idempotência
@@ -85,36 +81,58 @@ export class EstoqueEventConsumer {
           } else {
             await this.indisponivelHandler.handle(dto);
           }
-
           // 4. Marcar como processado (idempotência)
           await this.idempotencyService.markAsProcessed(eventType, aggregateId);
         } catch (error) {
           this.logger.error(`Falha ao processar evento ${eventType}: ${(error as Error).message}`);
 
-          // Tratamento de retry via x-death
-          const deathHeader = raw.properties.headers?.['x-death'];
-          let currentRetryCount = 0;
-          if (Array.isArray(deathHeader)) {
-            const relevantDeaths = deathHeader.filter((d: any) => d.queue === 'os.estoque.events');
-            if (relevantDeaths.length > 0) {
-              currentRetryCount = Math.max(...relevantDeaths.map((d: any) => d.count));
-            }
+          // Erros de negócio permanentes → descartar imediatamente
+          if ((error as any)?.code === 'ORDEM_SERVICO_NAO_ENCONTRADA') {
+            this.logger.warn(`OS inexistente (código ${(error as any).code}), descartando mensagem: ${aggregateId}`);
+            throw new Nack(false);
           }
 
+          // Contador de retry via header customizado
+          const retryCountHeader = raw.properties.headers?.['x-retry-count'];
+          const currentRetry = typeof retryCountHeader === 'number' ? retryCountHeader : 0;
+          const nextRetry = currentRetry + 1;
           const maxRetries = 3;
-          if (currentRetryCount + 1 >= maxRetries) {
-            this.logger.error(`Enviando para DLQ terminal`);
+
+          if (nextRetry >= maxRetries) {
+            // Envia para DLQ terminal
+            this.logger.error(`Enviando para DLQ terminal após ${nextRetry} tentativas`);
             await this.amqpConnection.publish(
               'ordem-servico.final-dlx',
               'os.dlq',
-              { originalMessage: msg, error: (error as Error).message, routingKey: eventType },
+              {
+                originalMessage: msg,
+                error: (error as Error).message,
+                routingKey: eventType,
+              },
               { persistent: true },
             );
             throw new Nack(false);
-          } else {
-            this.logger.warn(`Reencaminhando para retry (tentativa ${currentRetryCount + 1})`);
-            throw new Nack(true);
           }
+
+          // Retry com delay: publicar na exchange de DLX, que roteará para a fila de delay
+          const updatedHeaders = {
+            ...(raw.properties.headers || {}),
+            'x-retry-count': nextRetry,
+          };
+
+          this.logger.warn(`Republicando na DLX para retry com delay (tentativa ${nextRetry})`);
+          await this.amqpConnection.publish(
+            'ordem-servico.dlx',          // <-- publica na DLX
+            raw.fields.routingKey,        // mantém a routing key original (estoque.*)
+            msg,
+            {
+              persistent: true,
+              headers: updatedHeaders,
+            },
+          );
+
+          // Remove a mensagem original da fila principal
+          throw new Nack(false);
         }
       } finally {
         span.end();

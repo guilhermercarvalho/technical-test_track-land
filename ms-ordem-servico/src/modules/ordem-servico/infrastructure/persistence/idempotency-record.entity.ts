@@ -1,6 +1,7 @@
-import { Column, CreateDateColumn, Entity, PrimaryColumn } from 'typeorm';
+import { Column, CreateDateColumn, Entity, PrimaryColumn, Unique } from 'typeorm';
 
 @Entity('idempotency_records')
+@Unique(['eventType', 'aggregateId'])
 export class IdempotencyRecord {
   @PrimaryColumn({ type: 'uuid' })
   id!: string;

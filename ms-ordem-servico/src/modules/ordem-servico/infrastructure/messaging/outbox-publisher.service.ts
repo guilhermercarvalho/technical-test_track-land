@@ -20,8 +20,10 @@ export class OutboxPublisherService {
 
   @Cron('*/10 * * * * *')
   async publishPendingMessages() {
+    // 1. Adquirir mensagens com lock rápido e marcá-las como PROCESSING
+    const processingMessages: OutboxMessage[] = [];
+
     await this.entityManager.transaction(async (manager) => {
-      // 1. Busca mensagens pendentes com bloqueio pessimista para evitar concorrência
       const messages = await manager
         .createQueryBuilder(OutboxMessage, 'outbox')
         .where('outbox.status = :status', { status: OutboxStatus.PENDING })
@@ -35,71 +37,77 @@ export class OutboxPublisherService {
         return;
       }
 
-      this.logger.debug(`Processando ${messages.length} mensagens pendentes`);
-
-      // 2. Para cada mensagem, tenta publicar com retry
+      // Marca como PROCESSING imediatamente e salva
       for (const msg of messages) {
-        let published = false;
-
-        for (let attempt = 0; attempt < this.MAX_RETRIES; attempt++) {
-          try {
-            await this.amqpConnection.publish(
-              'ordem-servico.exchange',
-              msg.type,
-              msg.payload,
-              { persistent: true },
-            );
-
-            // Sucesso: marca como publicada e sai do loop
-            msg.status = OutboxStatus.PUBLISHED;
-            published = true;
-            this.logger.debug(`Mensagem ${msg.id} publicada com sucesso`);
-            break;
-          } catch (error) {
-            // Atualiza o contador de tentativas (cuidado para não perder valor anterior)
-            msg.attemptCount = (msg.attemptCount ?? 0) + 1;
-
-            // Se o erro NÃO é retentável, marca como falha permanente imediatamente
-            if (!isRetryableError(error)) {
-              msg.status = OutboxStatus.FAILED;
-              this.logger.error(
-                `Falha permanente ao publicar mensagem ${msg.id}: ${(error as Error).message}`,
-              );
-              break;
-            }
-
-            // Se já atingiu o limite de tentativas, desiste
-            if (attempt === this.MAX_RETRIES - 1) {
-              msg.status = OutboxStatus.FAILED;
-              this.logger.error(
-                `Esgotadas ${this.MAX_RETRIES} tentativas para mensagem ${msg.id}: ${(error as Error).message}`,
-              );
-              break;
-            }
-
-            // Backoff exponencial com jitter (100ms a 500ms aleatório)
-            const delay =
-              this.BASE_DELAY_MS * Math.pow(2, attempt) + Math.random() * 500;
-            this.logger.warn(
-              `Tentativa ${attempt + 1}/${this.MAX_RETRIES} falhou para mensagem ${msg.id}. ` +
-              `Aguardando ${delay.toFixed(0)}ms...`,
-            );
-
-            // Aguarda antes da próxima tentativa (backoff)
-            await new Promise((resolve) => setTimeout(resolve, delay));
-          }
-        }
-
-        // 3. Persiste a alteração de status (e attemptCount) independentemente do resultado
-        try {
-          await manager.save(msg);
-        } catch (saveError) {
-          // Se falhar ao salvar o status, loga mas não interrompe o lote
-          this.logger.error(
-            `Erro ao atualizar status da mensagem ${msg.id}: ${(saveError as Error).message}`,
-          );
-        }
+        msg.status = OutboxStatus.PROCESSING;
+        await manager.save(msg);
+        processingMessages.push(msg);
       }
+
+      this.logger.debug(`Marcadas ${processingMessages.length} mensagens como PROCESSING`);
     });
+
+    // 2. Processar cada mensagem fora da transação
+    for (const msg of processingMessages) {
+      await this.processMessage(msg);
+    }
+  }
+
+  private async processMessage(msg: OutboxMessage): Promise<void> {
+    let published = false;
+
+    for (let attempt = 0; attempt < this.MAX_RETRIES; attempt++) {
+      try {
+        await this.amqpConnection.publish(
+          'ordem-servico.exchange',
+          msg.type,
+          msg.payload,
+          { persistent: true },
+        );
+
+        // Sucesso
+        msg.status = OutboxStatus.PUBLISHED;
+        published = true;
+        this.logger.debug(`Mensagem ${msg.id} publicada com sucesso`);
+        break;
+      } catch (error) {
+        msg.attemptCount = (msg.attemptCount ?? 0) + 1;
+
+        // Erro permanente
+        if (!isRetryableError(error)) {
+          msg.status = OutboxStatus.FAILED;
+          this.logger.error(
+            `Falha permanente ao publicar mensagem ${msg.id}: ${(error as Error).message}`,
+          );
+          break;
+        }
+
+        // Última tentativa
+        if (attempt === this.MAX_RETRIES - 1) {
+          msg.status = OutboxStatus.FAILED;
+          this.logger.error(
+            `Esgotadas ${this.MAX_RETRIES} tentativas para mensagem ${msg.id}: ${(error as Error).message}`,
+          );
+          break;
+        }
+
+        // Backoff antes da próxima tentativa
+        const delay = this.BASE_DELAY_MS * Math.pow(2, attempt) + Math.random() * 500;
+        this.logger.warn(
+          `Tentativa ${attempt + 1}/${this.MAX_RETRIES} falhou para mensagem ${msg.id}. Aguardando ${delay.toFixed(0)}ms...`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+
+    // 3. Persiste o resultado final (published ou failed) – sem transação longa
+    try {
+      await this.entityManager.save(msg);
+    } catch (saveError) {
+      this.logger.error(
+        `Erro ao atualizar status da mensagem ${msg.id}: ${(saveError as Error).message}`,
+      );
+      // Se falhar ao salvar, o pior cenário é a mensagem ser reprocessada novamente no futuro (at‑least‑once)
+    }
   }
 }

@@ -2,7 +2,7 @@ import { IdempotencyRecord } from '@infrastructure/persistence/idempotency-recor
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 
 @Injectable()
 export class IdempotencyService {
@@ -19,11 +19,17 @@ export class IdempotencyService {
   }
 
   async markAsProcessed(eventType: string, aggregateId: string): Promise<void> {
-    const record = this.idempotencyRepo.create({
-      id: randomUUID(),
-      eventType,
-      aggregateId,
-    });
-    await this.idempotencyRepo.save(record);
+    try {
+      await this.idempotencyRepo.insert({
+        id: randomUUID(),
+        eventType,
+        aggregateId,
+      });
+    } catch (error) {
+      if (error instanceof QueryFailedError && error.driverError?.code === '23505') {
+        return;
+      }
+      throw error;
+    }
   }
 }
