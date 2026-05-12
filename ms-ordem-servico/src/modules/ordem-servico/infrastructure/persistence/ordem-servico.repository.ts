@@ -1,8 +1,8 @@
+import { OrdemServico } from '@domain/entities/ordem-servico.entity';
 import { IOrdemServicoRepository } from '@domain/repositories/ordem-servico.repository.interface';
 import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager } from 'typeorm';
-import { OrdemServico } from '@domain/entities/ordem-servico.entity';
 import { OutboxMessage, OutboxStatus } from './outbox-message.entity';
 
 @Injectable()
@@ -32,5 +32,13 @@ export class OrdemServicoRepository implements IOrdemServicoRepository {
 
   async findById(id: string): Promise<OrdemServico | null> {
     return this.entityManager.findOne(OrdemServico, { where: { id } });
+  }
+
+  async findByClienteId(clienteId: string, status?: string): Promise<OrdemServico[]> {
+    const where: any = { clienteId };
+    if (status) {
+      where.status = status;
+    }
+    return this.entityManager.find(OrdemServico, { where });
   }
 }

@@ -16,10 +16,11 @@ export class ResponderPendenciaEstoqueUseCase {
     private readonly metricService: MetricService,
   ) { }
 
-  async execute(ordemServicoId: string, dto: ResponderPendenciaDto, clienteId: string): Promise<void> {
+  // CORREÇÃO: parâmetro renomeado para clientId
+  async execute(ordemServicoId: string, dto: ResponderPendenciaDto, clientId: string): Promise<void> {
     const os = await this.ordemServicoRepo.findById(ordemServicoId);
     if (!os) throw new OrdemServicoNaoEncontradaException(ordemServicoId);
-    if (os.clienteId !== clienteId) throw new ForbiddenException('Esta Ordem de Serviço pertence a outro cliente');
+    if (os.clienteId !== clientId) throw new ForbiddenException('Esta Ordem de Serviço pertence a outro cliente');
     if (os.status !== 'PENDENTE_ESTOQUE') throw new StatusInvalidoException(os.status, 'decisão de pendência');
 
     const span = this.tracingService.getActiveSpan();
@@ -27,7 +28,7 @@ export class ResponderPendenciaEstoqueUseCase {
       span.setAttribute('ordem_servico.id', os.id);
       span.setAttribute('ordem_servico.status_antes', os.status);
       span.setAttribute('decisao', dto.decisao);
-      span.setAttribute('cliente.id', clienteId);
+      span.setAttribute('cliente.id', clientId);
       span.setAttribute('tipo_operacao', 'responder_pendencia_estoque');
     }
 

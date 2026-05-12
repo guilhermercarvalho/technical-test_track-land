@@ -26,18 +26,19 @@ export class CriarOrdemServicoUseCase {
     private readonly metricService: MetricService,
   ) { }
 
-  async execute(dto: CriarOrdemServicoDto): Promise<OrdemServico> {
+  // CORREÇÃO: parâmetro renomeado para clientId (padronização)
+  async execute(dto: CriarOrdemServicoDto, clientId: string): Promise<OrdemServico> {
     this.logger.log({ msg: 'Iniciando criação de OS', dto });
 
     const activeSpan = this.tracingService.getActiveSpan();
     if (activeSpan) {
-      activeSpan.setAttribute('cliente.id', dto.clienteId);
+      activeSpan.setAttribute('cliente.id', clientId);
       activeSpan.setAttribute('tipo_operacao', 'criar_os');
     }
 
-    const clienteExiste = await this.clienteService.exists(dto.clienteId);
+    const clienteExiste = await this.clienteService.exists(clientId);
     if (!clienteExiste) {
-      throw new ResourceNotFoundException('Cliente', dto.clienteId);
+      throw new ResourceNotFoundException('Cliente', clientId);
     }
 
     const veiculoExiste = await this.veiculoService.exists(dto.veiculoId);
@@ -50,7 +51,7 @@ export class CriarOrdemServicoUseCase {
       throw new ResourceNotFoundException('Perfil de monitoramento', dto.perfilMonitoramentoId);
     }
 
-    const os = OrdemServico.criar(dto.clienteId, dto.veiculoId, dto.perfilMonitoramentoId);
+    const os = OrdemServico.criar(clientId, dto.veiculoId, dto.perfilMonitoramentoId);
 
     if (activeSpan) {
       activeSpan.setAttribute('ordem_servico.id', os.id);
