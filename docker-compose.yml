@@ -76,6 +76,9 @@ services:
     image: grafana/grafana:11.3.0
     environment:
       GF_SECURITY_ADMIN_PASSWORD: admin
+      # Sem isto o Grafana escuta na 3000 interna e o mapeamento 3002:3002
+      # cai numa porta morta (connection reset) — Spec 7 §7.2
+      GF_SERVER_HTTP_PORT: '3002'
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
     ports:
@@ -154,8 +157,10 @@ services:
     environment:
       OS_BASE_URL: http://ms-ordem-servico:3000
       ESTOQUE_BASE_URL: http://ms-estoque:3001
+      # Sem -o experimental-prometheus-rw a env abaixo é ignorada e nenhuma
+      # série k6_* chega ao Prometheus (Spec 7 §7.2)
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '/k6/scenarios/main.js']
+    entrypoint: ['k6', 'run', '-o', 'experimental-prometheus-rw', '/k6/scenarios/main.js']
     networks: [trackland-net]
 
 networks:
