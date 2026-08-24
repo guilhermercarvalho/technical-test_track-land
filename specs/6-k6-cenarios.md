@@ -63,4 +63,4 @@ Modo load usa apenas F1+E1 (sem grupos dependentes de estado) para gerar tráfeg
 - [x] 3 execuções consecutivas do modo functional com thresholds verdes (`scripts/run-aceite.sh`, logs 2026-08-24: EXIT=0 / checks 100% nos 3 + execução extra)
 - [x] Zero mensagens em `dlq.*` ao final de run feliz
 - [x] Teardown idempotente (rodar 2× seguidas não falha — 4ª execução imediata verde; teardown dirigido pelo estado do servidor, registro R32 da Spec 2)
-- [ ] README raiz documenta ambos os modos (F6)
+- [x] README raiz documenta ambos os modos (concluído na F6 — CI da F6 permanece pendente)
