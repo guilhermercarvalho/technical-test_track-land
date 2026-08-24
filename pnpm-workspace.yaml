@@ -1,0 +1,17 @@
+packages:
+  - "apps/*"
+  - "libs/*"
+
+# pnpm 11: aprovação explícita de build scripts de dependências
+allowBuilds:
+  # nativos essenciais
+  bcrypt: true
+  "@swc/core": true
+  protobufjs: true
+  # telemetria/transitivos — deliberadamente sem build
+  "@nestjs/core": false
+  "@pact-foundation/pact-node": false
+  "@scarf/scarf": false
+  cpu-features: false
+  ssh2: false
+  unrs-resolver: false

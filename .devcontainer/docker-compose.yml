@@ -45,8 +45,9 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-    # volumes:
-    #   - postgres-data:/var/lib/postgresql/data
+    volumes:
+      # - postgres-data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_USER: postgres

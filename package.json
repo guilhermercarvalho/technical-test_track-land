@@ -1,0 +1,29 @@
+{
+  "name": "track-land",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo Track Land - ms-ordem-servico + ms-estoque (spec-driven, ver specs/)",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "build": "nest build ms-ordem-servico && nest build ms-estoque",
+    "dev:os": "nest start ms-ordem-servico --watch",
+    "dev:estoque": "nest start ms-estoque --watch",
+    "test": "pnpm -r --if-present run test",
+    "lint": "pnpm -r --if-present run lint",
+    "stack:up": "docker compose up -d --build --wait",
+    "stack:down": "docker compose down",
+    "k6": "k6 run k6/scenarios/main.js"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "11.0.21",
+    "@nestjs/schematics": "11.1.0",
+    "@swc/cli": "0.7.10",
+    "@swc/core": "1.15.33",
+    "@types/jest": "30.0.0",
+    "jest": "30.4.2",
+    "ts-jest": "29.4.9"
+  }
+}

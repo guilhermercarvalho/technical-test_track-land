@@ -1,0 +1,165 @@
+# Spec 7 §7.1 — compose de RUNTIME (nunca usar o .devcontainer para rodar a stack)
+name: trackland
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [trackland-net]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [trackland-net]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [trackland-net]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ['--config=/etc/otel/config.yaml']
+    volumes:
+      - ./docker/otel/config.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - '4317:4317'
+      - '4318:4318'
+    # Spec 7 §7.2: sem depends_on das apps; apps tratam OTel como não-bloqueante
+    networks: [trackland-net]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+    ports:
+      - '16686:16686' # UI; OTLP do collector é interno (4317 fica livre p/ collector no host)
+    networks: [trackland-net]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.enable-remote-write-receiver'
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - '9090:9090'
+    networks: [trackland-net]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - '3002:3002' # Spec 7 §7.2: fim do conflito com ms-estoque (:3001)
+    networks: [trackland-net]
+
+  ms-ordem-servico:
+    build:
+      context: .
+      dockerfile: apps/ms-ordem-servico/Dockerfile
+    image: trackland/ms-ordem-servico:latest
+    environment:
+      PORT: '3000'
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ms_ordem_servico_db?schema=public
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      JWT_SECRET: segredo
+      CORS_ORIGIN: http://localhost:5173
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      THROTTLER_TTL: '60'
+      THROTTLER_LIMIT: '100'
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health/ready || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [trackland-net]
+
+  ms-estoque:
+    build:
+      context: .
+      dockerfile: apps/ms-estoque/Dockerfile
+    image: trackland/ms-estoque:latest
+    environment:
+      PORT: '3001'
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ms_estoque_db?schema=public
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      JWT_SECRET: segredo
+      CORS_ORIGIN: http://localhost:5173
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    ports:
+      - '3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3001/health/ready || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [trackland-net]
+
+  k6:
+    image: grafana/k6:0.54.0
+    profiles: [loadtest]
+    volumes:
+      - ./k6:/k6:ro
+    environment:
+      OS_BASE_URL: http://ms-ordem-servico:3000
+      ESTOQUE_BASE_URL: http://ms-estoque:3001
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+    entrypoint: ['k6', 'run', '/k6/scenarios/main.js']
+    networks: [trackland-net]
+
+networks:
+  trackland-net:
+
+volumes:
+  pgdata:

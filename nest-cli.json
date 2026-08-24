@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "monorepo": true,
+  "root": "apps/ms-ordem-servico",
+  "projects": {
+    "ms-ordem-servico": {
+      "type": "application",
+      "root": "apps/ms-ordem-servico",
+      "entryFile": "src/main",
+      "sourceRoot": "apps/ms-ordem-servico/src",
+      "compilerOptions": {
+        "builder": "tsc",
+        "deleteOutDir": false,
+        "tsConfigPath": "apps/ms-ordem-servico/tsconfig.build.json"
+      }
+    },
+    "ms-estoque": {
+      "type": "application",
+      "root": "apps/ms-estoque",
+      "entryFile": "src/main",
+      "sourceRoot": "apps/ms-estoque/src",
+      "compilerOptions": {
+        "builder": "tsc",
+        "deleteOutDir": false,
+        "tsConfigPath": "apps/ms-estoque/tsconfig.build.json"
+      }
+    }
+  }
+}

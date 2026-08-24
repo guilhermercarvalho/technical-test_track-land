@@ -7,15 +7,15 @@ Simular uma entrevista técnica utilizando o produto da Track Land (monitorament
 
 ## 📦 Tecnologias e boas práticas
 
-| Camada               | Ferramentas / Técnicas                                                                 |
-|----------------------|----------------------------------------------------------------------------------------|
-| **Backend**          | NestJS (Node.js), TypeScript, TypeORM, PostgreSQL, Redis                               |
-| **Mensageria**       | RabbitMQ com `@golevelup/nestjs-rabbitmq`, DLQ, retry com `x-death`, Outbox transacional |
-| **Observabilidade**  | OpenTelemetry (traces, métricas), Jaeger, Prometheus, Grafana, logs com Pino + `trace_id` |
-| **Segurança**        | JWT, Passport, Helmet, CORS, rate‑limit com Redis                                      |
-| **Qualidade**        | Testes unitários, integração, e2e, contract testing (Pact), teste de carga com **k6**  |
-| **Infraestrutura**   | Docker, Docker Compose, CI/CD (GitHub Actions), deploy AWS (ECS Fargate) planejado     |
-| **Documentação**     | Especificações spec‑driven, playbooks de DLQ, diagrama de estados da OS                |
+| Camada              | Ferramentas / Técnicas                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| **Backend**         | NestJS (Node.js), TypeScript, TypeORM, PostgreSQL, Redis                                  |
+| **Mensageria**      | RabbitMQ com `@golevelup/nestjs-rabbitmq`, DLQ, retry com `x-death`, Outbox transacional  |
+| **Observabilidade** | OpenTelemetry (traces, métricas), Jaeger, Prometheus, Grafana, logs com Pino + `trace_id` |
+| **Segurança**       | JWT, Passport, Helmet, CORS, rate‑limit com Redis                                         |
+| **Qualidade**       | Testes unitários, integração, e2e, contract testing (Pact), teste de carga com **k6**     |
+| **Infraestrutura**  | Docker, Docker Compose, CI/CD (GitHub Actions), deploy AWS (ECS Fargate) planejado        |
+| **Documentação**    | Especificações spec‑driven, playbooks de DLQ, diagrama de estados da OS                   |
 
 ## 📐 Arquitetura
 
@@ -91,4 +91,3 @@ npm run db:seed:user
 
 **Autor:** Guilherme Carvalho
 **Contato:** dev.gcarvalho@gmail.com
-

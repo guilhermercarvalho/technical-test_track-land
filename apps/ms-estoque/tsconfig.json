@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@trackland/shared": ["../../libs/shared/src"],
+      "@trackland/shared/*": ["../../libs/shared/src/*"],
+      "@domain/*": ["src/modules/estoque/domain/*"],
+      "@application/*": ["src/modules/estoque/application/*"],
+      "@infrastructure/*": ["src/modules/estoque/infrastructure/*"],
+      "@shared/*": ["src/infrastructure/*"]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": ".",
+    "paths": {
+      "@trackland/shared": ["../../libs/shared/src"],
+      "@trackland/shared/*": ["../../libs/shared/src/*"],
+      "@domain/*": ["src/modules/ordem-servico/domain/*"],
+      "@application/*": ["src/modules/ordem-servico/application/*"],
+      "@infrastructure/*": ["src/modules/ordem-servico/infrastructure/*"],
+      "@shared/*": ["src/infrastructure/*"]
+    }
+  }
+}
