@@ -1,0 +1,6 @@
+export enum StatusOS {
+  CRIADA = 'CRIADA',
+  PENDENTE = 'PENDENTE',
+  ALOCADA = 'ALOCADA',
+  CANCELADA = 'CANCELADA',
+}

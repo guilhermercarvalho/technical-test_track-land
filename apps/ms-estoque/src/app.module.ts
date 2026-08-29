@@ -1,41 +1,39 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { LoggerModule } from '@trackland/shared/observability/logger.module';
-import { EstoqueModule } from './modules/estoque/estoque.module';
-import { HealthModule } from './modules/health/health.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
-import { MetricsModule } from '@trackland/shared/observability/metrics.module';
-import { TracingModule } from '@trackland/shared/observability/tracing.module';
+import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { EXCHANGES } from '@trackland/contracts';
+import { HealthModule } from './health/health.module';
+import { EstoqueModule } from './estoque/estoque.module';
 
 @Module({
   imports: [
-    LoggerModule,
-    MetricsModule,
-    TracingModule,
-    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: ['.env'],
     }),
     TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        type: 'postgres',
-        url: configService.get<string>('DATABASE_URL'),
-        entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        autoLoadEntities: true,
-        synchronize: false,
-        migrations: [__dirname + '/migrations/*{.ts,.js}'],
-        migrationsRun: false,
-        logging: process.env.NODE_ENV !== 'production',
-      }),
       inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        url:
+          config.get<string>('DATABASE_URL') ??
+          `postgresql://${config.get('POSTGRES_USER')}:${config.get('POSTGRES_PASSWORD')}@localhost:5432/${config.get('POSTGRES_ESTOQUE_DB')}`,
+        autoLoadEntities: true,
+        synchronize: config.get('NODE_ENV') !== 'production',
+      }),
     }),
-    EstoqueModule,
+    ScheduleModule.forRoot(),
+    RabbitMQModule.forRoot({
+      uri: process.env.RABBITMQ_URL ?? 'amqp://dev:dev-pass@localhost:5672',
+      exchanges: [{ name: EXCHANGES.EVENTS, type: 'topic' }],
+      connectionInitOptions: { wait: false },
+      channels: { default: { prefetchCount: 15, default: true } },
+      enableControllerDiscovery: true,
+    }),
     HealthModule,
+    EstoqueModule,
   ],
-  controllers: [],
-  providers: [],
 })
-export class AppModule { }
+export class AppModule {}

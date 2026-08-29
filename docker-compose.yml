@@ -1,26 +1,30 @@
-# Spec 7 §7.1 — compose de RUNTIME (nunca usar o .devcontainer para rodar a stack)
+# Runtime local simplificado. Credenciais centralizadas no .env (raiz).
 name: trackland
 
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    volumes:
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - pgdata:/var/lib/postgresql/data
+      POSTGRES_USER: ${POSTGRES_USER:-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-pass}
+      POSTGRES_DB: ${POSTGRES_DB:-trackland}
     ports:
       - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-dev}']
       interval: 5s
       timeout: 3s
       retries: 12
     networks: [trackland-net]
 
   rabbitmq:
-    image: rabbitmq:3.13-management
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-dev}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-dev-pass}
     ports:
       - '5672:5672'
       - '15672:15672'
@@ -42,25 +46,6 @@ services:
       retries: 12
     networks: [trackland-net]
 
-  otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.111.0
-    command: ['--config=/etc/otel/config.yaml']
-    volumes:
-      - ./docker/otel/config.yaml:/etc/otel/config.yaml:ro
-    ports:
-      - '4317:4317'
-      - '4318:4318'
-    # Spec 7 §7.2: sem depends_on das apps; apps tratam OTel como não-bloqueante
-    networks: [trackland-net]
-
-  jaeger:
-    image: jaegertracing/all-in-one:1.62.0
-    environment:
-      COLLECTOR_OTLP_ENABLED: 'true'
-    ports:
-      - '16686:16686' # UI; OTLP do collector é interno (4317 fica livre p/ collector no host)
-    networks: [trackland-net]
-
   prometheus:
     image: prom/prometheus:v2.55.1
     command:
@@ -70,19 +55,24 @@ services:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - '9090:9090'
+    depends_on:
+      - ms-ordem-servico
+      - ms-estoque
     networks: [trackland-net]
 
   grafana:
     image: grafana/grafana:11.3.0
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: admin
-      # Sem isto o Grafana escuta na 3000 interna e o mapeamento 3002:3002
-      # cai numa porta morta (connection reset) — Spec 7 §7.2
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-dev}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-dev-pass}
       GF_SERVER_HTTP_PORT: '3002'
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - '3002:3002' # Spec 7 §7.2: fim do conflito com ms-estoque (:3001)
+      - '3002:3002'
+    depends_on:
+      - prometheus
     networks: [trackland-net]
 
   ms-ordem-servico:
@@ -90,17 +80,14 @@ services:
       context: .
       dockerfile: apps/ms-ordem-servico/Dockerfile
     image: trackland/ms-ordem-servico:latest
+    env_file: .env
     environment:
-      PORT: '3000'
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ms_ordem_servico_db?schema=public
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
-      JWT_SECRET: segredo
-      CORS_ORIGIN: http://localhost:5173
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dev}:${POSTGRES_PASSWORD:-dev-pass}@postgres:5432/${POSTGRES_OS_DB:-ms_ordem_servico_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-dev}:${RABBITMQ_PASSWORD:-dev-pass}@rabbitmq:5672
       REDIS_HOST: redis
       REDIS_PORT: '6379'
-      THROTTLER_TTL: '60'
-      THROTTLER_LIMIT: '100'
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     ports:
       - '3000:3000'
     depends_on:
@@ -111,7 +98,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health/ready || exit 1']
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health || exit 1']
       interval: 10s
       timeout: 5s
       retries: 12
@@ -123,15 +110,14 @@ services:
       context: .
       dockerfile: apps/ms-estoque/Dockerfile
     image: trackland/ms-estoque:latest
+    env_file: .env
     environment:
-      PORT: '3001'
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/ms_estoque_db?schema=public
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
-      JWT_SECRET: segredo
-      CORS_ORIGIN: http://localhost:5173
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dev}:${POSTGRES_PASSWORD:-dev-pass}@postgres:5432/${POSTGRES_ESTOQUE_DB:-ms_estoque_db}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-dev}:${RABBITMQ_PASSWORD:-dev-pass}@rabbitmq:5672
       REDIS_HOST: redis
       REDIS_PORT: '6379'
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     ports:
       - '3001:3001'
     depends_on:
@@ -142,14 +128,18 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ['CMD-SHELL', 'wget -qO- http://localhost:3001/health/ready || exit 1']
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3001/health || exit 1']
       interval: 10s
       timeout: 5s
       retries: 12
       start_period: 30s
     networks: [trackland-net]
 
-  k6:
+  # ---------------------------------------------------------------------------
+  # k6 — perfis de desenvolvimento (MODE=dev) e e2e (MODE=e2e)
+  # Uso responsabilidade única: cada cenário é um serviço/script separado.
+  # ---------------------------------------------------------------------------
+  k6-fluxo:
     image: grafana/k6:0.54.0
     profiles: [loadtest]
     volumes:
@@ -157,10 +147,72 @@ services:
     environment:
       OS_BASE_URL: http://ms-ordem-servico:3000
       ESTOQUE_BASE_URL: http://ms-estoque:3001
-      # Sem -o experimental-prometheus-rw a env abaixo é ignorada e nenhuma
-      # série k6_* chega ao Prometheus (Spec 7 §7.2)
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '-o', 'experimental-prometheus-rw', '/k6/scenarios/main.js']
+    entrypoint: ['k6', 'run', '/k6/scenarios/fluxo-feliz.js']
+    depends_on:
+      ms-ordem-servico:
+        condition: service_healthy
+      ms-estoque:
+        condition: service_healthy
+    networks: [trackland-net]
+
+  k6-cancelamento:
+    image: grafana/k6:0.54.0
+    profiles: [loadtest]
+    volumes:
+      - ./k6:/k6:ro
+    environment:
+      OS_BASE_URL: http://ms-ordem-servico:3000
+      ESTOQUE_BASE_URL: http://ms-estoque:3001
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+    entrypoint: ['k6', 'run', '/k6/scenarios/cancelamento.js']
+    depends_on:
+      ms-ordem-servico:
+        condition: service_healthy
+      ms-estoque:
+        condition: service_healthy
+    networks: [trackland-net]
+
+  k6-rate:
+    image: grafana/k6:0.54.0
+    profiles: [loadtest]
+    volumes:
+      - ./k6:/k6:ro
+    environment:
+      OS_BASE_URL: http://ms-ordem-servico:3000
+      ESTOQUE_BASE_URL: http://ms-estoque:3001
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+    entrypoint: ['k6', 'run', '/k6/scenarios/rate-limit.js']
+    depends_on:
+      ms-ordem-servico:
+        condition: service_healthy
+      ms-estoque:
+        condition: service_healthy
+    networks: [trackland-net]
+
+  k6-e2e:
+    image: grafana/k6:0.54.0
+    profiles: [e2e]
+    volumes:
+      - ./k6:/k6:ro
+    environment:
+      OS_BASE_URL: http://ms-ordem-servico:3000
+      ESTOQUE_BASE_URL: http://ms-estoque:3001
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+    entrypoint: ['k6', 'run', '/k6/e2e/aceite.js']
+    depends_on:
+      ms-ordem-servico:
+        condition: service_healthy
+      ms-estoque:
+        condition: service_healthy
     networks: [trackland-net]
 
 networks:

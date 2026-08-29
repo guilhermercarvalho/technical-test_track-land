@@ -1,6 +1,0 @@
-export enum StatusDispositivo {
-  DISPONIVEL = 'DISPONIVEL',
-  RESERVADO = 'RESERVADO',
-  INSTALADO = 'INSTALADO',
-  INATIVO = 'INATIVO',
-}

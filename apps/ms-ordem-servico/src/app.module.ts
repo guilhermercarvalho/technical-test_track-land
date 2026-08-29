@@ -1,68 +1,59 @@
-import { MessagingModule } from '@infrastructure/messaging/messaging.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { HttpThrottlerGuard } from './modules/ordem-servico/infrastructure/guards/http-throttler.guard';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { MetricsModule } from '@trackland/shared/observability/metrics.module';
-import { RedisThrottlerStorage } from './infrastructure/throttler/redis-throttler-storage.service';
-import { TracingModule } from '@trackland/shared/observability/tracing.module';
-import { AuthModule } from './modules/auth/auth.module';
-import { HealthModule } from './modules/health/health.module';
-import { OrdemServicoModule } from './modules/ordem-servico/ordem-servico.module';
-import { LoggerModule } from '@trackland/shared/observability/logger.module';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import Redis from 'ioredis';
+import { RabbitMQModule } from '@golevelup/nestjs-rabbitmq';
+import { EXCHANGES } from '@trackland/contracts';
+import { HealthModule } from './health/health.module';
+import { OrdensModule } from './ordens/ordens.module';
 
 @Module({
   imports: [
-    LoggerModule,
-    MetricsModule,
-    TracingModule,
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
-      ignoreEnvFile: process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test',
+      envFilePath: ['.env'],
     }),
     TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        type: 'postgres',
-        url: configService.get<string>('DATABASE_URL'),
-        entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        autoLoadEntities: true,
-        synchronize: process.env.NODE_ENV === 'test',
-        migrations: [__dirname + '/infrastructure/migrations/*{.ts,.js}'],
-        migrationsRun: false,
-        logging: true,
-      }),
       inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        url:
+          config.get<string>('DATABASE_URL') ??
+          `postgresql://${config.get('POSTGRES_USER')}:${config.get('POSTGRES_PASSWORD')}@localhost:5432/${config.get('POSTGRES_OS_DB')}`,
+        autoLoadEntities: true,
+        synchronize: config.get('NODE_ENV') !== 'production',
+      }),
     }),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRootAsync({
-      imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         throttlers: [
-            {
-              ttl: config.get<number>('THROTTLER_TTL', 60) * 1000, // agora em milissegundos
-              limit: config.get<number>('THROTTLER_LIMIT', 100),
-              blockDuration: 60000,
-            }
-          ],
-        storage: new RedisThrottlerStorage(),
+          {
+            ttl: config.get<number>('THROTTLER_TTL_MS', 60000),
+            limit: config.get<number>('THROTTLER_LIMIT', 100),
+          },
+        ],
+        storage: new ThrottlerStorageRedisService(
+          new Redis({
+            host: config.get('REDIS_HOST', 'localhost'),
+            port: config.get<number>('REDIS_PORT', 6379),
+          }),
+        ),
       }),
     }),
-    MessagingModule,
-    OrdemServicoModule,
+    RabbitMQModule.forRoot({
+      uri: process.env.RABBITMQ_URL ?? 'amqp://dev:dev-pass@localhost:5672',
+      exchanges: [{ name: EXCHANGES.EVENTS, type: 'topic' }],
+      connectionInitOptions: { wait: false },
+      channels: { default: { prefetchCount: 15, default: true } },
+      enableControllerDiscovery: true,
+    }),
     HealthModule,
-    AuthModule
-  ],
-  controllers: [],
-  providers: [
-    // ⭐ B3 (Spec 4 §4.5): ThrottlerGuard global — 429 de fato
-    // ⭐ B3 (Spec 4 §4.5): rate limit global restrito a HTTP (consumers AMQP ignorados)
-    { provide: APP_GUARD, useClass: HttpThrottlerGuard },
+    OrdensModule,
   ],
 })
-export class AppModule { }
+export class AppModule {}

@@ -1,4 +1,4 @@
-# Spec 7 §7.2: remote-write receiver habilitado na linha de comando (k6 → :9090)
+# Track Land — Prometheus. Scrape das apps + remote-write (k6/e2e).
 global:
   scrape_interval: 15s
 
@@ -6,9 +6,6 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
-  - job_name: otel-collector
-    static_configs:
-      - targets: ['otel-collector:8889']
   - job_name: ms-ordem-servico
     static_configs:
       - targets: ['ms-ordem-servico:3000']

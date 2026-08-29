@@ -1,29 +1,32 @@
 {
-  "name": "track-land",
+  "name": "trackland",
   "version": "0.1.0",
   "private": true,
-  "description": "Monorepo Track Land - ms-ordem-servico + ms-estoque (spec-driven, ver specs/)",
+  "description": "Track Land — microserviços de ordens de serviço e estoque (Turborepo + pnpm)",
+  "packageManager": "pnpm@11.0.0",
   "engines": {
     "node": ">=22",
     "pnpm": ">=11"
   },
   "scripts": {
-    "build": "nest build ms-ordem-servico && nest build ms-estoque",
-    "dev:os": "nest start ms-ordem-servico --watch",
-    "dev:estoque": "nest start ms-estoque --watch",
-    "test": "pnpm -r --if-present run test",
-    "lint": "pnpm -r --if-present run lint",
-    "stack:up": "docker compose up -d --build --wait",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:unit": "turbo run test:unit",
+    "test:integration": "turbo run test:integration",
+    "lint": "turbo run lint",
+    "stack:up": "docker compose up -d --wait",
     "stack:down": "docker compose down",
-    "k6": "k6 run k6/scenarios/main.js"
+    "dev:os": "pnpm --filter ms-ordem-servico start:dev",
+    "dev:estoque": "pnpm --filter ms-estoque start:dev",
+    "k6:dev:fluxo": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-fluxo",
+    "k6:dev:cancelamento": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-cancelamento",
+    "k6:dev:rate": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-rate",
+    "e2e": "bash scripts/e2e.sh"
   },
   "devDependencies": {
-    "@nestjs/cli": "11.0.21",
-    "@nestjs/schematics": "11.1.0",
-    "@swc/cli": "0.7.10",
-    "@swc/core": "1.15.33",
-    "@types/jest": "30.0.0",
-    "jest": "30.4.2",
-    "ts-jest": "29.4.9"
+    "turbo": "^2.3.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.5.4"
   }
 }

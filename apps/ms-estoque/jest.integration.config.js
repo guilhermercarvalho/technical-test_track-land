@@ -1,0 +1,13 @@
+module.exports = {
+  moduleFileExtensions: ['js', 'json', 'ts'],
+  rootDir: 'test',
+  testRegex: '.*\\.integ\\.spec\\.ts$',
+  transform: {
+    '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
+  },
+  testEnvironment: 'node',
+  testTimeout: 60000,
+  moduleNameMapper: {
+    '^@trackland/contracts$': '<rootDir>/../../../packages/contracts/src/index.ts',
+  },
+};

@@ -1,15 +1,12 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "module": "commonjs",
     "outDir": "./dist",
-    "baseUrl": ".",
-    "paths": {
-      "@trackland/shared": ["../../libs/shared/src"],
-      "@trackland/shared/*": ["../../libs/shared/src/*"],
-      "@domain/*": ["src/modules/ordem-servico/domain/*"],
-      "@application/*": ["src/modules/ordem-servico/application/*"],
-      "@infrastructure/*": ["src/modules/ordem-servico/infrastructure/*"],
-      "@shared/*": ["src/infrastructure/*"]
-    }
-  }
+    "baseUrl": "./",
+    "incremental": true,
+    "noEmit": false
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "test"]
 }

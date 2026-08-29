@@ -1,19 +1,24 @@
-// src/main.ts
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
-import { bootstrapApp } from '@trackland/shared/bootstrap/bootstrap-app';
 import { AppModule } from './app.module';
-import { DomainExceptionFilter } from './modules/ordem-servico/infrastructure/filters/domain-exception.filter';
 
 async function bootstrap() {
-  await bootstrapApp(AppModule, {
-    serviceName: 'ms-ordem-servico',
-    title: 'ms-ordem-servico',
-    description: 'API de Ordens de Serviço',
-    configure: (app) => {
-      app.use(helmet());
-      app.useGlobalFilters(new DomainExceptionFilter());
-    },
-  });
+  const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.enableCors({ origin: process.env.CORS_ORIGIN ?? true });
+
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen(port);
+  console.log(`[ms-ordem-servico] ouvindo em http://localhost:${port}`);
 }
 
 bootstrap();
