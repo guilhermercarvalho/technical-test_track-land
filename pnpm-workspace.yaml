@@ -50,3 +50,6 @@ overrides:
   glob: 14.0.6
   minimatch: 11.0.13
   multer: 2.5.0
+  # amqp-connection-manager 5.0.1 puxa promise-breaker 7 (ESM-only), que o Jest
+  # em CommonJS não consegue carregar. 5.0.0 usa promise-breaker 6 (CJS).
+  amqp-connection-manager: 5.0.0
