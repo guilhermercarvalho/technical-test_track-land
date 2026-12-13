@@ -50,6 +50,6 @@
     "testcontainers": "^12.2.2",
     "ts-jest": "^29.4.15",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.5.0"
+    "typescript": "^7.0.2"
   }
 }
