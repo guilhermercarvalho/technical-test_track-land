@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      nestjs:
+        patterns:
+          - "@nestjs/*"
+      tooling:
+        patterns:
+          - "eslint*"
+          - "typescript*"
+          - "turbo"
+          - "prettier"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/ms-ordem-servico
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /apps/ms-estoque
+    schedule:
+      interval: weekly

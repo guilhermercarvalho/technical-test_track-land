@@ -1,6 +1,27 @@
 import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { OrdensController } from './ordens.controller';
+import { OrdensService } from './ordens.service';
+import { OrdensRepository } from './ordens.repository';
+import { EstoqueEventConsumer } from './estoque-event.consumer';
+import { ReconciliaNaoAlocadasJob } from './reconcilia-nao-alocadas.job';
+import { OrdensMetricsJob } from './ordens-metrics.job';
+import { OrdemServico } from './ordem.entity';
+import { HttpIdempotencyRecord } from '../idempotency/http-idempotency.entity';
+import { HttpIdempotencyService } from '../idempotency/http-idempotency.service';
+import { HttpIdempotencyCleanupJob } from '../idempotency/http-idempotency-cleanup.job';
 
-// F1: módulo de ordens (máquina de estados, publish pós-commit, reverificação).
-// Na F0 permanece como placeholder para a fundação compilar.
-@Module({})
+@Module({
+  imports: [TypeOrmModule.forFeature([OrdemServico, HttpIdempotencyRecord])],
+  controllers: [OrdensController, EstoqueEventConsumer],
+  providers: [
+    OrdensService,
+    OrdensRepository,
+    HttpIdempotencyService,
+    HttpIdempotencyCleanupJob,
+    ReconciliaNaoAlocadasJob,
+    OrdensMetricsJob,
+  ],
+  exports: [OrdensService],
+})
 export class OrdensModule {}

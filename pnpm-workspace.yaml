@@ -2,9 +2,14 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# pnpm 11: aprovação explícita de build scripts de dependências
+# pnpm 11: allowBuilds é a fonte de verdade (true executa, false nega).
+# cpu-features/ssh2 são dependências opcionais do Dockerode/Testcontainers;
+# @scarf/scarf é telemetria e não precisa executar.
 allowBuilds:
-  bcrypt: true
+  "@scarf/scarf": false
   "@swc/core": true
+  bcrypt: true
+  cpu-features: false
   protobufjs: true
+  ssh2: false
   unrs-resolver: true

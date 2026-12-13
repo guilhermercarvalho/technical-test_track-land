@@ -1,24 +1,18 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import helmet from 'helmet';
+import './tracing';
+import { bootstrapService } from '@trackland/shared';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  app.use(helmet());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-  app.enableCors({ origin: process.env.CORS_ORIGIN ?? true });
-
-  const port = Number(process.env.PORT ?? 3001);
-  await app.listen(port);
-  console.log(`[ms-estoque] ouvindo em http://localhost:${port}`);
-}
-
-bootstrap();
+void bootstrapService(AppModule, {
+  serviceName: 'ms-estoque',
+  defaultPort: 3001,
+  portEnv: 'ESTOQUE_PORT',
+  docs: {
+    title: 'Track Land — Estoque',
+    description:
+      'API de consulta e administração de dispositivos e reservas. ' +
+      'A criação de dispositivos exige JWT de administrador. ' +
+      'A reserva é disparada por eventos do ms-ordem-servico.',
+    version: '0.1.0',
+    path: 'docs',
+  },
+});

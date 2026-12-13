@@ -2,31 +2,48 @@
   "name": "trackland",
   "version": "0.1.0",
   "private": true,
-  "description": "Track Land — microserviços de ordens de serviço e estoque (Turborepo + pnpm)",
+  "description": "Track Land — microserviços de ordens de serviço e estoque (Turborepo + pnpm + NestJS)",
   "packageManager": "pnpm@11.0.0",
   "engines": {
     "node": ">=22",
     "pnpm": ">=11"
   },
   "scripts": {
+    "start": "turbo run start",
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "test": "turbo run test",
+    "test": "turbo run test:unit",
     "test:unit": "turbo run test:unit",
     "test:integration": "turbo run test:integration",
     "lint": "turbo run lint",
-    "stack:up": "docker compose up -d --wait",
+    "stack:up": "docker compose up -d --build --wait",
     "stack:down": "docker compose down",
+    "stack:reset": "docker compose down -v && docker compose up -d --build --wait",
     "dev:os": "pnpm --filter ms-ordem-servico start:dev",
     "dev:estoque": "pnpm --filter ms-estoque start:dev",
-    "k6:dev:fluxo": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-fluxo",
-    "k6:dev:cancelamento": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-cancelamento",
-    "k6:dev:rate": "docker compose --profile loadtest run --rm -e MODE=dev k6-dev-rate",
-    "e2e": "bash scripts/e2e.sh"
+    "k6:dev:fluxo": "docker compose --profile loadtest run --rm k6-fluxo",
+    "k6:dev:pendencia": "docker compose --profile loadtest run --rm k6-pendencia",
+    "k6:dev:cancelamento": "docker compose --profile loadtest run --rm k6-cancelamento",
+    "k6:dev:rate": "docker compose --profile loadtest run --rm k6-rate",
+    "k6:dev:load": "docker compose --profile loadtest run --rm k6-load",
+    "prod:up": "docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build --wait",
+    "prod:down": "docker compose --env-file .env.production -f docker-compose.prod.yml down",
+    "prod:logs": "docker compose --env-file .env.production -f docker-compose.prod.yml logs -f --tail=100",
+    "prod:monitoring": "docker compose --env-file .env.production -f docker-compose.prod.yml --profile monitoring up -d",
+    "prod:config": "docker compose --env-file .env.production -f docker-compose.prod.yml config",
+    "e2e": "bash scripts/e2e.sh",
+    "test:pact": "pnpm --filter ms-ordem-servico test:pact && pnpm --filter ms-estoque test:pact",
+    "perf": "bash scripts/perf.sh"
   },
   "devDependencies": {
-    "turbo": "^2.3.0",
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.6",
+    "globals": "^15.15.0",
     "prettier": "^3.3.3",
-    "typescript": "^5.5.4"
+    "turbo": "^2.3.0",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.68.0"
   }
 }

@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+.git
+.gitignore
+.env
+.env.local
+.env.production
+.env.*.local
+!.env.example
+k6/results
+*.log
+.vscode
+
+**/*.tsbuildinfo

@@ -1,0 +1,45 @@
+name: Performance / SLO gate
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Noturno (04:00 UTC): gate de latência/erro com 2 minutos de carga.
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  perf:
+    name: k6 load + thresholds
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VUS: "3"
+      DURATION: "2m"
+      SLEEP: "8"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rodar gate de performance
+        run: KEEP=1 bash scripts/perf.sh
+
+      - name: Coletar logs
+        if: always()
+        run: docker compose logs --no-color > perf-logs.txt || true
+
+      - name: Upload de logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-logs
+          path: perf-logs.txt
+          retention-days: 7
+
+      - name: Derrubar stack
+        if: always()
+        run: docker compose down -v

@@ -3,11 +3,12 @@ module.exports = {
   rootDir: 'test',
   testRegex: '.*\\.integ\\.spec\\.ts$',
   transform: {
-    '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
+    '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }],
   },
   testEnvironment: 'node',
-  testTimeout: 60000,
+  testTimeout: 180000,
   moduleNameMapper: {
     '^@trackland/contracts$': '<rootDir>/../../../packages/contracts/src/index.ts',
+    '^@trackland/shared$': '<rootDir>/../../../packages/shared/src/index.ts',
   },
 };

@@ -1,0 +1,119 @@
+groups:
+  - name: trackland
+    rules:
+      - alert: TracklandServiceDown
+        expr: up{job=~"ms-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Serviço {{ $labels.job }} indisponível"
+          description: "O scrape do Prometheus falhou por mais de 1 minuto."
+
+      - alert: TracklandHttp5xx
+        expr: sum(rate(trackland_http_requests_total{status=~"5.."}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taxa de erros 5xx acima do limiar"
+          description: "Mais de 0,05 req/s retornando 5xx nos últimos 5 minutos."
+
+      - alert: TracklandEventPublishToDlq
+        expr: sum(increase(trackland_eventos_publicados_total{resultado="dlq"}[10m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Evento publicado na DLQ"
+          description: "Houve falha definitiva de publicação; verifique a DLQ."
+
+      - alert: TracklandHighLatencyP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(trackland_http_request_duration_seconds_bucket[5m]))) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência p95 acima de 2s"
+          description: "Verifique banco, broker e saturação do serviço."
+
+      - alert: TracklandOutboxBacklog
+        expr: sum(trackland_outbox_pending) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backlog do outbox acima de 50 mensagens"
+          description: "O publisher pode estar indisponível ou o broker instável."
+
+      - alert: TracklandDlqNotEmpty
+        expr: trackland_rabbitmq_dlq_messages > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mensagens na DLQ"
+          description: "Há mensagens em trackland.dlq; inspecione e reprocesse."
+
+      - alert: TracklandQueueBacklog
+        expr: max by (queue) (trackland_rabbitmq_queue_messages{state="ready"}) > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Fila {{ $labels.queue }} com backlog"
+          description: "Mais de 100 mensagens prontas por 10 minutos."
+
+      - alert: TracklandSloAvailabilityFastBurn
+        expr: trackland:http_error_ratio5m > 0.02
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Consumindo error budget rápido (SLO 99,9%)"
+          description: "Taxa de erro > 2% nos últimos 5 minutos."
+
+      - alert: TracklandSloAvailabilitySlowBurn
+        expr: trackland:http_error_ratio1h > 0.005
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Error budget acima do esperado (SLO 99,9%)"
+          description: "Taxa de erro > 0,5% na última hora."
+
+      - alert: TracklandSloLatency
+        expr: trackland:http_latency_p95_5m > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência p95 acima do SLO (500ms)"
+          description: "p95 > 500ms por 10 minutos."
+
+  - name: trackland-slo
+    rules:
+      - record: trackland:http_error_ratio5m
+        expr: |
+          sum(rate(trackland_http_requests_total{status=~"5.."}[5m]))
+          /
+          clamp_min(sum(rate(trackland_http_requests_total[5m])), 0.000001)
+
+      - record: trackland:http_error_ratio1h
+        expr: |
+          sum(rate(trackland_http_requests_total{status=~"5.."}[1h]))
+          /
+          clamp_min(sum(rate(trackland_http_requests_total[1h])), 0.000001)
+
+      - record: trackland:http_latency_p95_5m
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(trackland_http_request_duration_seconds_bucket[5m]))
+          )
+
+      - record: trackland:http_requests_per_second5m
+        expr: sum(rate(trackland_http_requests_total[5m]))
+
+      - record: trackland:outbox_pending
+        expr: sum(trackland_outbox_pending)

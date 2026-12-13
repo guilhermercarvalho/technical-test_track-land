@@ -9,12 +9,13 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-pass}
       POSTGRES_DB: ${POSTGRES_DB:-trackland}
     ports:
-      - '5432:5432'
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./docker/postgres/init-dev.sql:/docker-entrypoint-initdb.d/02-init-dev.sql:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-dev}']
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dev}"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -26,10 +27,10 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-dev}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-dev-pass}
     ports:
-      - '5672:5672'
-      - '15672:15672'
+      - "5672:5672"
+      - "15672:15672"
     healthcheck:
-      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -38,9 +39,9 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - '6379:6379'
+      - "6379:6379"
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 12
@@ -49,15 +50,70 @@ services:
   prometheus:
     image: prom/prometheus:v2.55.1
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--web.enable-remote-write-receiver'
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.enable-remote-write-receiver"
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
     ports:
-      - '9090:9090'
+      - "9090:9090"
     depends_on:
       - ms-ordem-servico
       - ms-estoque
+      - alertmanager
+    networks: [trackland-net]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    volumes:
+      - ./docker/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "9093:9093"
+    networks: [trackland-net]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./docker/otel/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    depends_on:
+      - tempo
+    networks: [trackland-net]
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./docker/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+    networks: [trackland-net]
+
+  loki:
+    image: grafana/loki:3.2.1
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./docker/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks: [trackland-net]
+
+  promtail:
+    image: grafana/promtail:2.9.8
+    command: ["-config.file=/etc/promtail/config.yml"]
+    volumes:
+      - ./docker/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    depends_on:
+      - loki
     networks: [trackland-net]
 
   grafana:
@@ -65,14 +121,16 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-dev}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-dev-pass}
-      GF_SERVER_HTTP_PORT: '3002'
+      GF_SERVER_HTTP_PORT: "3002"
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - '3002:3002'
+      - "3002:3002"
     depends_on:
       - prometheus
+      - loki
+      - tempo
     networks: [trackland-net]
 
   ms-ordem-servico:
@@ -80,16 +138,32 @@ services:
       context: .
       dockerfile: apps/ms-ordem-servico/Dockerfile
     image: trackland/ms-ordem-servico:latest
-    env_file: .env
     environment:
       NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-dev}:${POSTGRES_PASSWORD:-dev-pass}@postgres:5432/${POSTGRES_OS_DB:-ms_ordem_servico_db}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-dev}:${RABBITMQ_PASSWORD:-dev-pass}@rabbitmq:5672
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      RABBITMQ_USER: ${RABBITMQ_USER:-dev}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-dev-pass}
       REDIS_HOST: redis
-      REDIS_PORT: '6379'
+      REDIS_PORT: "6379"
+      OTEL_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JWT_SECRET: ${JWT_SECRET:-dev-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
+      SEED_DEMO_USERS: ${SEED_DEMO_USERS:-true}
+      DEMO_USERS: ${DEMO_USERS:-cliente1,cliente2,cliente3}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-dev-pass}
+      DB_SYNCHRONIZE: "false"
+      DB_MIGRATIONS_RUN: "true"
+      THROTTLER_TTL_MS: ${THROTTLER_TTL_MS:-60000}
+      THROTTLER_LIMIT: ${THROTTLER_LIMIT:-100}
+      IDEMPOTENCY_RETENTION_DAYS: ${IDEMPOTENCY_RETENTION_DAYS:-7}
     ports:
-      - '3000:3000'
+      - "3000:3000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,7 +172,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health || exit 1']
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -110,16 +184,27 @@ services:
       context: .
       dockerfile: apps/ms-estoque/Dockerfile
     image: trackland/ms-estoque:latest
-    env_file: .env
     environment:
       NODE_ENV: development
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER:-dev}:${POSTGRES_PASSWORD:-dev-pass}@postgres:5432/${POSTGRES_ESTOQUE_DB:-ms_estoque_db}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-dev}:${RABBITMQ_PASSWORD:-dev-pass}@rabbitmq:5672
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      RABBITMQ_USER: ${RABBITMQ_USER:-dev}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-dev-pass}
       REDIS_HOST: redis
-      REDIS_PORT: '6379'
+      REDIS_PORT: "6379"
+      OTEL_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      JWT_SECRET: ${JWT_SECRET:-dev-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      DB_SYNCHRONIZE: "false"
+      DB_MIGRATIONS_RUN: "true"
+      ESTOQUE_SEED: ${ESTOQUE_SEED:-true}
+      ESTOQUE_SEED_POR_TIPO: ${ESTOQUE_SEED_POR_TIPO:-50}
+      IDEMPOTENCY_RETENTION_DAYS: ${IDEMPOTENCY_RETENTION_DAYS:-7}
     ports:
-      - '3001:3001'
+      - "3001:3001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -128,7 +213,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ['CMD-SHELL', 'wget -qO- http://localhost:3001/health || exit 1']
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -150,7 +235,8 @@ services:
       ADMIN_USER: ${ADMIN_USER:-dev}
       ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '/k6/scenarios/fluxo-feliz.js']
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99)
+    entrypoint: ["k6", "run", "--out", "experimental-prometheus-rw", "/k6/scenarios/fluxo-feliz.js"]
     depends_on:
       ms-ordem-servico:
         condition: service_healthy
@@ -169,7 +255,8 @@ services:
       ADMIN_USER: ${ADMIN_USER:-dev}
       ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '/k6/scenarios/cancelamento.js']
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99)
+    entrypoint: ["k6", "run", "--out", "experimental-prometheus-rw", "/k6/scenarios/cancelamento.js"]
     depends_on:
       ms-ordem-servico:
         condition: service_healthy
@@ -188,7 +275,8 @@ services:
       ADMIN_USER: ${ADMIN_USER:-dev}
       ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '/k6/scenarios/rate-limit.js']
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99)
+    entrypoint: ["k6", "run", "--out", "experimental-prometheus-rw", "/k6/scenarios/rate-limit.js"]
     depends_on:
       ms-ordem-servico:
         condition: service_healthy
@@ -196,9 +284,9 @@ services:
         condition: service_healthy
     networks: [trackland-net]
 
-  k6-e2e:
+  k6-pendencia:
     image: grafana/k6:0.54.0
-    profiles: [e2e]
+    profiles: [loadtest]
     volumes:
       - ./k6:/k6:ro
     environment:
@@ -207,7 +295,31 @@ services:
       ADMIN_USER: ${ADMIN_USER:-dev}
       ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
       K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
-    entrypoint: ['k6', 'run', '/k6/e2e/aceite.js']
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99)
+    entrypoint: ["k6", "run", "--out", "experimental-prometheus-rw", "/k6/scenarios/pendencia.js"]
+    depends_on:
+      ms-ordem-servico:
+        condition: service_healthy
+      ms-estoque:
+        condition: service_healthy
+    networks: [trackland-net]
+
+  k6-load:
+    image: grafana/k6:0.54.0
+    profiles: [loadtest]
+    volumes:
+      - ./k6:/k6:ro
+    environment:
+      OS_BASE_URL: http://ms-ordem-servico:3000
+      ESTOQUE_BASE_URL: http://ms-estoque:3001
+      ADMIN_USER: ${ADMIN_USER:-dev}
+      ADMIN_PASS: ${ADMIN_PASS:-dev-pass}
+      VUS: "3"
+      DURATION: 2m
+      SLEEP: "8"
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99)
+    entrypoint: ["k6", "run", "--out", "experimental-prometheus-rw", "/k6/scenarios/load.js"]
     depends_on:
       ms-ordem-servico:
         condition: service_healthy
@@ -220,3 +332,5 @@ networks:
 
 volumes:
   pgdata:
+  tempo-data:
+  loki-data:

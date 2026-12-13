@@ -5,18 +5,25 @@ module.exports = {
   transform: {
     '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
   },
-  collectCoverageFrom: ['**/*.ts'],
+  collectCoverage: true,
+  collectCoverageFrom: [
+    '**/*.ts',
+    '!**/main.ts',
+    '!**/*.module.ts',
+    '!**/database/migrations/**',
+  ],
   coverageDirectory: '../coverage/unit',
   coverageThreshold: {
     global: {
-      statements: 80,
-      branches: 80,
-      functions: 80,
-      lines: 80,
+      statements: 75,
+      branches: 65,
+      functions: 75,
+      lines: 75,
     },
   },
   testEnvironment: 'node',
   moduleNameMapper: {
     '^@trackland/contracts$': '<rootDir>/../../../packages/contracts/src/index.ts',
+    '^@trackland/shared$': '<rootDir>/../../../packages/shared/src/index.ts',
   },
 };

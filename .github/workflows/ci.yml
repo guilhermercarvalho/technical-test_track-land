@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "11.0.0"
+
+jobs:
+  quality:
+    name: Lint, build e testes unitários
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm build
+      - run: pnpm test
+      - name: Validar arquivos Compose
+        run: |
+          docker compose config >/dev/null
+          docker compose --env-file .env.production.example \
+            -f docker-compose.prod.yml config >/dev/null
+      - name: Validar regras do Prometheus
+        run: |
+          docker run --rm -v "$PWD/docker/prometheus:/cfg" \
+            --entrypoint promtool prom/prometheus:v2.55.1 \
+            check rules /cfg/alerts.yml
+      - name: Validar Alertmanager e Loki
+        run: |
+          docker run --rm -v "$PWD/docker/alertmanager:/cfg" \
+            --entrypoint /bin/amtool prom/alertmanager:v0.27.0 \
+            check-config /cfg/alertmanager.yml
+          docker run --rm -v "$PWD/docker/loki:/cfg" \
+            --entrypoint /usr/bin/loki grafana/loki:3.2.1 \
+            -config.file=/cfg/loki-config.yml -verify-config
+
+  integration:
+    name: Testes de integração (Testcontainers)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
+  contracts:
+    name: Contratos Pact
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PACT_DO_NOT_TRACK: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:pact
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pacts
+          path: apps/ms-ordem-servico/pacts
+          retention-days: 7
+
+  docker:
+    name: Build da imagem (${{ matrix.app }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ms-ordem-servico, ms-estoque]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: false
+          tags: trackland/${{ matrix.app }}:ci
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}

@@ -1,26 +1,23 @@
-# ms-estoque — build multi-estágio
+# ms-estoque — build multi-estágio (monorepo pnpm)
 FROM node:22-alpine AS base
-RUN corepack enable && corepack prepare pnpm@11 --activate
-WORKDIR /app
-
-FROM base AS deps
-COPY pnpm-workspace.yaml pnpm-lock.yaml turbo.json package.json ./
-COPY apps/ms-estoque/package.json ./apps/ms-estoque/
-COPY packages/contracts/package.json ./packages/contracts/
-RUN pnpm install --frozen-lockfile --filter ms-estoque...
+RUN corepack enable && corepack prepare pnpm@11.0.0 --activate
+WORKDIR /repo
 
 FROM base AS build
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/ms-estoque/node_modules ./apps/ms-estoque/node_modules
-COPY --from=deps /app/packages/contracts ./packages/contracts
-COPY . .
-RUN pnpm --filter ms-estoque build
+COPY .npmrc pnpm-workspace.yaml pnpm-lock.yaml package.json turbo.json ./
+COPY packages ./packages
+COPY apps ./apps
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @trackland/contracts build \
+  && pnpm --filter @trackland/shared build \
+  && pnpm --filter ms-estoque build
+# Pacote autocontido: dist + dependências de produção + workspace packages.
+RUN pnpm --filter ms-estoque deploy --prod --legacy /prod/app
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/apps/ms-estoque/dist ./dist
-COPY --from=build /app/apps/ms-estoque/package.json ./package.json
+COPY --from=build --chown=node:node /prod/app ./
+USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]

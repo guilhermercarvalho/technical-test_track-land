@@ -1,3 +1,6 @@
+export * from './auth/roles';
+export * from './common/pagination';
 export * from './messaging/constants';
+export * from './ordens/criar-ordem.dto';
 export * from './ordens/ordem-servico.events';
-export type * from './ordens/ordem-servico.types';
+export * from './ordens/ordem-servico.types';

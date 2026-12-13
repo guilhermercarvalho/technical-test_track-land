@@ -13,6 +13,7 @@ build/
 # Variáveis de ambiente reais (centralizadas). O exemplo versionado é .env.example
 .env
 .env.local
+.env.production
 .env.*.local
 
 # Logs

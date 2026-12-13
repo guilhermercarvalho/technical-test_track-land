@@ -1,24 +1,18 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
-import helmet from 'helmet';
+import './tracing';
+import { bootstrapService } from '@trackland/shared';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-
-  app.use(helmet());
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-  app.enableCors({ origin: process.env.CORS_ORIGIN ?? true });
-
-  const port = Number(process.env.PORT ?? 3000);
-  await app.listen(port);
-  console.log(`[ms-ordem-servico] ouvindo em http://localhost:${port}`);
-}
-
-bootstrap();
+void bootstrapService(AppModule, {
+  serviceName: 'ms-ordem-servico',
+  defaultPort: 3000,
+  portEnv: 'OS_PORT',
+  docs: {
+    title: 'Track Land — Ordens de Serviço',
+    description:
+      'API de criação, consulta e cancelamento de ordens de serviço. ' +
+      'Autentique em POST /auth/login e use o token em Authorize (bearer). ' +
+      'A alocação é assíncrona via eventos com o ms-estoque.',
+    version: '0.1.0',
+    path: 'docs',
+  },
+});

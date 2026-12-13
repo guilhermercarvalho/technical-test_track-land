@@ -1,0 +1,38 @@
+# Changelog
+
+## [0.2.0] — 2026-12-13
+
+### Adicionado
+
+- Outbox transacional nos dois serviços (publisher com retry/backoff, métricas e
+  retenção).
+- OpenTelemetry (traces no Tempo), correlação `x-request-id`/`x-trace-id`,
+  Loki/Promtail para logs e dashboards de traces/logs.
+- RBAC (`ADMIN`/`CLIENTE`) com escopo por cliente, refresh token com rotação e
+  reuse detection, auditoria persistente (`audit_logs`).
+- API `/v1`, paginação/filtros e `Idempotency-Key` no POST de OS.
+- Testcontainers para testes de integração (Postgres real) e testes Pact
+  consumidor/provider.
+- Alertmanager, regras de SLO, métricas de fila/DLQ/outbox e gate de performance
+  noturno no CI.
+
+
+## [0.1.0] — 2026-12-12
+
+### Adicionado
+
+- Monorepo Turborepo + pnpm com `ms-ordem-servico` e `ms-estoque`.
+- Biblioteca compartilhada `@trackland/shared` (config, messaging, idempotência,
+  JWT, health, métricas, rate limit, Swagger).
+- Contratos de eventos em `@trackland/contracts`.
+- Fluxo assíncrono completo de criação/alocação/cancelamento de OS.
+- Reserva concorrente com `FOR UPDATE SKIP LOCKED LIMIT 1` + advisory lock por OS.
+- Idempotência transacional, DLQ, reconciliação e expiração de reservas.
+- Migrations idempotentes para os dois bancos.
+- Seeds de dev (perfis e dispositivos) e usuários de demonstração.
+- Observabilidade: `/metrics`, Prometheus, Grafana, alertas e remote write do k6.
+- Swagger/OpenAPI em ambos os serviços.
+- Testes unitários, integração com PostgreSQL real, E2E e carga com k6.
+- Docker Compose de desenvolvimento e de produção single-host.
+- CI (lint/build/unit/integração/Docker), E2E agendado e CD para GHCR.
+- Documentação direcionada e wiki em `docs/`.
