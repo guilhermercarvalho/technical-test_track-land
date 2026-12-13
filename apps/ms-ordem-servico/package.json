@@ -52,7 +52,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.0.0",
-    "@types/passport-jwt": "^4.0.1",
+    "@types/passport-jwt": "^4.0.2",
     "jest": "^30.5.2",
     "supertest": "^7.0.0",
     "testcontainers": "^12.2.2",
