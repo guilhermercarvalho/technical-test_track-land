@@ -13,7 +13,7 @@
     "dev": "tsc -p tsconfig.json --watch"
   },
   "dependencies": {
-    "@golevelup/nestjs-rabbitmq": "^9.0.0",
+    "@golevelup/nestjs-rabbitmq": "^9.3.0",
     "@nest-lab/throttler-storage-redis": "^1.2.0",
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
