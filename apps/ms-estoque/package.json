@@ -28,7 +28,7 @@
     "@trackland/contracts": "workspace:*",
     "@trackland/shared": "workspace:*",
     "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.1",
+    "class-validator": "^0.15.1",
     "helmet": "^8.0.0",
     "pg": "^8.13.0",
     "reflect-metadata": "^0.2.2",
