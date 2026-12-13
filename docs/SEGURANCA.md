@@ -18,7 +18,8 @@
 | Segredos | `.env`/`.env.production` ignorados; imagem Docker não copia `.env` |
 | Exposição de infra | Postgres/Rabbit/Redis sem portas públicas no compose de produção |
 | Swagger | desabilitável via `ENABLE_SWAGGER=false` |
-| Dependências | Dependabot semanal |
+| Dependências | Dependabot semanal + `pnpm audit --audit-level high` no CI |
+| Supply chain | overrides para versões corrigidas quando a dependência pai fixa versão vulnerável |
 | Imagens | build multi-stage, `USER node`, SBOM/provenance no CD |
 
 ## Checklist de produção
@@ -51,8 +52,8 @@
 4. **Sem secret manager**: variáveis de ambiente/Compose; em cloud, usar
    Vault/Secrets Manager/SSM.
 5. **Sem WAF/mTLS**: responsabilidade da borda.
-6. **Sem scan automatizado de imagem no CI**: o CD publica SBOM/provenance;
-   ainda recomendamos Trivy/Grype como gate.
+6. **Scan de imagem**: o CD publica SBOM/provenance; ainda recomendamos
+   Trivy/Grype como gate de imagem (o audit de dependências está no CI).
 7. **CSP do helmet**: se o Swagger UI for exposto, valide a política de conteúdo
    e restrinja a rota.
 8. **Senhas de demo**: em dev são fixas (`dev-pass`); nunca use em produção.

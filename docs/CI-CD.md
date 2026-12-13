@@ -18,10 +18,11 @@ Dependabot: `.github/dependabot.yml` (npm, GitHub Actions e Docker).
 1. checkout;
 2. pnpm 11 + Node 22 com cache;
 3. `pnpm install --frozen-lockfile`;
-4. `pnpm lint`;
-5. `pnpm build`;
-6. `pnpm test` (unitários, com cobertura);
-7. validação de `docker-compose.yml` e `docker-compose.prod.yml`.
+4. `pnpm audit --audit-level high` (gate de segurança);
+5. `pnpm lint`;
+6. `pnpm build`;
+7. `pnpm test` (unitários, com cobertura);
+8. validação de `docker-compose.yml` e `docker-compose.prod.yml`.
 
 ### Job `integration`
 
@@ -103,6 +104,7 @@ Kubernetes/ECS. Segredos sugeridos:
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm audit --audit-level high
 pnpm lint
 pnpm build
 pnpm test

@@ -3,9 +3,10 @@ packages:
   - "packages/*"
 
 # pnpm 11: allowBuilds é a fonte de verdade (true executa, false nega).
-# cpu-features/ssh2 são dependências opcionais do Dockerode/Testcontainers;
-# @scarf/scarf é telemetria e não precisa executar.
+# Dependências nativas opcionais/testcontainers são explicitamente negadas.
+strictDepBuilds: false
 allowBuilds:
+  "@parcel/watcher": false
   "@scarf/scarf": false
   "@swc/core": true
   bcrypt: true
@@ -13,3 +14,39 @@ allowBuilds:
   protobufjs: true
   ssh2: false
   unrs-resolver: true
+
+minimumReleaseAgeExclude:
+  - qs@6.15.4
+  - qs@6.16.0
+  - multer@2.3.0
+  - multer@2.4.0
+  - fast-uri@3.1.7
+  - fast-uri@3.1.8
+  - brace-expansion@1.1.21
+  - brace-expansion@2.1.7
+  - brace-expansion@5.0.12
+  - brace-expansion@1.1.20
+  - brace-expansion@2.1.6
+  - brace-expansion@5.0.11
+  - brace-expansion@1.1.19
+  - brace-expansion@2.1.5
+  - brace-expansion@5.0.10
+  - proxy-addr@2.0.8
+  - handlebars@4.7.10
+  - body-parser@2.4.0
+  - multer@2.5.0
+  - fast-uri@3.1.9
+  - qs@6.16.1
+  - minimatch@11.0.1
+  - glob@13.0.7
+  - glob@14.0.6
+  - cross-spawn@7.1.0
+  - minimatch@11.0.8
+  - terser@5.51.3
+  - cross-spawn@7.1.1
+
+# overrides de segurança aplicados no lockfile
+overrides:
+  glob: 14.0.6
+  minimatch: 11.0.13
+  multer: 2.5.0

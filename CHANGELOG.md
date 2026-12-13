@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.1] — 2026-12-13
+
+### Segurança
+
+- Atualização de dependências vulneráveis via lockfile e overrides
+  (`multer`, `glob`, `minimatch`, `qs`, `body-parser`, `fast-uri`,
+  `handlebars`, `proxy-addr`, `cross-spawn`, `terser`).
+- Jest atualizado para 30 para permitir `glob` corrigido sem quebrar o coverage.
+- Gate `pnpm audit --audit-level high` no CI.
+- Resultado local: **0 advisories** no `pnpm audit`.
+
 ## [0.2.0] — 2026-12-13
 
 ### Adicionado

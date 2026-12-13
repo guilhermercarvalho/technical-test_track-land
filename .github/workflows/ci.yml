@@ -32,6 +32,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Audit de dependências
+        run: pnpm audit --audit-level high
       - run: pnpm lint
       - run: pnpm build
       - run: pnpm test
