@@ -1,6 +1,6 @@
 # ms-estoque — build multi-estágio (monorepo pnpm)
 FROM node:26-alpine AS base
-RUN corepack enable && corepack prepare pnpm@11.0.0 --activate
+RUN npm install -g pnpm@11.0.0
 WORKDIR /repo
 
 FROM base AS build
