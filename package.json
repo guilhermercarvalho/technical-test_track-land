@@ -32,7 +32,7 @@
     "prod:monitoring": "docker compose --env-file .env.production -f docker-compose.prod.yml --profile monitoring up -d",
     "prod:config": "docker compose --env-file .env.production -f docker-compose.prod.yml config",
     "e2e": "bash scripts/e2e.sh",
-    "test:pact": "pnpm --filter ms-ordem-servico test:pact && pnpm --filter ms-estoque test:pact",
+    "test:pact": "pnpm --filter @trackland/contracts build && pnpm --filter @trackland/shared build && pnpm --filter ms-ordem-servico test:pact && pnpm --filter ms-estoque test:pact",
     "perf": "bash scripts/perf.sh"
   },
   "devDependencies": {
