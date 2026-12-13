@@ -11,6 +11,14 @@
 - Gate `pnpm audit --audit-level high` no CI.
 - Resultado local: **0 advisories** no `pnpm audit`.
 
+### CI/CD
+
+- Jobs de integração, contratos e Docker passam a rodar em paralelo com o job
+  de qualidade (tempo de parede ~3 min → ~1,5 min com cache quente).
+- Cache do Turborepo persistido entre execuções com `actions/cache`.
+- Builds Docker compartilham as camadas comuns entre as duas imagens.
+- `cancel-in-progress` restrito a PRs; pushes em `main` sempre concluem.
+
 ## [0.2.0] — 2026-12-13
 
 ### Adicionado

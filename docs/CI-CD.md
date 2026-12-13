@@ -11,6 +11,28 @@
 
 Dependabot: `.github/dependabot.yml` (npm, GitHub Actions e Docker).
 
+## Desempenho do CI
+
+O pipeline foi organizado para reduzir o tempo de parede (wall clock):
+
+- `quality`, `integration`, `contracts` e `docker` rodam **em paralelo**; o job
+  `quality` continua sendo o gate de lint/build/testes, mas não bloqueia mais o
+  início dos demais.
+- O cache local do Turborepo (`.turbo/cache`) é persistido entre execuções com
+  `actions/cache`, keyed pelo lockfile. Em runs repetidos, tarefas inalteradas
+  são reproduzidas do cache (`FULL TURBO`).
+- O store do pnpm é cacheado pelo `actions/setup-node` (`cache: pnpm`), então
+  `pnpm install --frozen-lockfile` costuma levar poucos segundos.
+- As duas imagens Docker usam cache GHA por app e também leem o cache da imagem
+  irmã, compartilhando as camadas comuns do monorepo (base + dependências +
+  build de `contracts`/`shared`).
+- `cancel-in-progress` vale apenas para PRs. Pushes em `main` não são mais
+  cancelados por um push seguinte, garantindo uma execução completa do commit
+  que está no branch default.
+
+Resultado observado: o CI completo caiu de ~3 min para ~1,5 min em runs com
+cache quente, mantendo os mesmos checks obrigatórios.
+
 ## CI (`ci.yml`)
 
 ### Job `quality`
