@@ -1,5 +1,5 @@
 # ms-estoque — build multi-estágio (monorepo pnpm)
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 RUN corepack enable && corepack prepare pnpm@11.0.0 --activate
 WORKDIR /repo
 
@@ -14,7 +14,7 @@ RUN pnpm --filter @trackland/contracts build \
 # Pacote autocontido: dist + dependências de produção + workspace packages.
 RUN pnpm --filter ms-estoque deploy --prod --legacy /prod/app
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /prod/app ./
