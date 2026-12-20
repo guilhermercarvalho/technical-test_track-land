@@ -333,13 +333,13 @@ importers:
         version: 1.10.0
       '@opentelemetry/auto-instrumentations-node':
         specifier: ^0.84.1
-        version: 0.84.1(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2(@opentelemetry/api@1.10.0))
+        version: 0.84.1(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))
       '@opentelemetry/exporter-trace-otlp-http':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/resources':
-        specifier: ^3.1.2
-        version: 3.1.2(@opentelemetry/api@1.10.0)
+        specifier: ^3.2.0
+        version: 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node':
         specifier: ^0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
@@ -1147,6 +1147,12 @@ packages:
     peerDependencies:
       '@opentelemetry/api': '>=1.10.0 <1.11.0'
 
+  '@opentelemetry/core@3.2.0':
+    resolution: {integrity: sha512-Hh6syhhRVNkgHAnFbW8Hcw/To9OfPkPhJpM6YHLloVZA9qNpnhTozadMFZf0yk6rEea05vymb4zWHnZfYEi+Qg==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
   '@opentelemetry/exporter-logs-otlp-grpc@0.302.0':
     resolution: {integrity: sha512-PLwQBwEqUSi5oPJoJbU0x/XNu+/o1+CODuu8X5/drCAEvtPuuLDsscyk+53U5+pHoVzgmonfWxWZ8sI7XZWT9Q==}
     engines: {node: '>=22.15.0'}
@@ -1531,6 +1537,12 @@ packages:
 
   '@opentelemetry/resources@3.1.2':
     resolution: {integrity: sha512-/ac9vd4ociBgZmFSJp/p6E5FR3FAf2/q0wHpybVZnw7o6Xm4HVNh83HUxvq8LzDftqREtMO8bkyl3bou6Hayiw==}
+    engines: {node: '>=22.15.0'}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.10.0 <1.11.0'
+
+  '@opentelemetry/resources@3.2.0':
+    resolution: {integrity: sha512-eMWIdtAd3Yu41Tk+a4dUJT8lq9jkfNZcvDPyml2cuwKDUUNUdlHeuGwX/TnEH7dxpfagHgideFrLK2D0ly+rEg==}
     engines: {node: '>=22.15.0'}
     peerDependencies:
       '@opentelemetry/api': '>=1.10.0 <1.11.0'
@@ -5617,10 +5629,10 @@ snapshots:
 
   '@opentelemetry/api@1.10.0': {}
 
-  '@opentelemetry/auto-instrumentations-node@0.84.1(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.1.2(@opentelemetry/api@1.10.0))':
+  '@opentelemetry/auto-instrumentations-node@0.84.1(@opentelemetry/api@1.10.0)(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-amqplib': 0.73.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation-aws-lambda': 0.78.1(@opentelemetry/api@1.10.0)
@@ -5668,7 +5680,7 @@ snapshots:
       '@opentelemetry/resource-detector-azure': 0.34.1(@opentelemetry/api@1.10.0)
       '@opentelemetry/resource-detector-container': 0.9.3(@opentelemetry/api@1.10.0)
       '@opentelemetry/resource-detector-gcp': 0.61.1(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-node': 0.302.0(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - supports-color
@@ -5678,6 +5690,11 @@ snapshots:
       '@opentelemetry/api': 1.10.0
 
   '@opentelemetry/core@3.1.2(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/semantic-conventions': 1.45.0
+
+  '@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/semantic-conventions': 1.45.0
@@ -5766,7 +5783,7 @@ snapshots:
   '@opentelemetry/instrumentation-amqplib@0.73.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -5785,7 +5802,7 @@ snapshots:
   '@opentelemetry/instrumentation-aws-sdk@0.81.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -5810,7 +5827,7 @@ snapshots:
   '@opentelemetry/instrumentation-connect@0.69.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
       '@types/connect': 3.4.38
@@ -5842,7 +5859,7 @@ snapshots:
   '@opentelemetry/instrumentation-express@0.74.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -5851,7 +5868,7 @@ snapshots:
   '@opentelemetry/instrumentation-fs@0.45.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - supports-color
@@ -5881,7 +5898,7 @@ snapshots:
   '@opentelemetry/instrumentation-hapi@0.72.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -5934,7 +5951,7 @@ snapshots:
   '@opentelemetry/instrumentation-koa@0.74.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -5967,7 +5984,7 @@ snapshots:
   '@opentelemetry/instrumentation-mongoose@0.72.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -6017,7 +6034,7 @@ snapshots:
   '@opentelemetry/instrumentation-oracledb@0.51.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -6026,7 +6043,7 @@ snapshots:
   '@opentelemetry/instrumentation-pg@0.79.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
       '@opentelemetry/sql-common': 0.43.1(@opentelemetry/api@1.10.0)
@@ -6038,7 +6055,7 @@ snapshots:
   '@opentelemetry/instrumentation-pino@0.72.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -6056,7 +6073,7 @@ snapshots:
   '@opentelemetry/instrumentation-restify@0.71.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -6073,7 +6090,7 @@ snapshots:
   '@opentelemetry/instrumentation-runtime-node@0.39.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
     transitivePeerDependencies:
       - supports-color
@@ -6096,7 +6113,7 @@ snapshots:
   '@opentelemetry/instrumentation-undici@0.36.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/instrumentation': 0.302.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
     transitivePeerDependencies:
@@ -6155,34 +6172,34 @@ snapshots:
   '@opentelemetry/resource-detector-alibaba-cloud@0.41.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/resource-detector-aws@3.2.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/resource-detector-azure@0.34.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/resource-detector-container@0.9.3(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
 
   '@opentelemetry/resource-detector-gcp@0.61.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
-      '@opentelemetry/resources': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
+      '@opentelemetry/resources': 3.2.0(@opentelemetry/api@1.10.0)
       gcp-metadata: 8.1.4
     transitivePeerDependencies:
       - supports-color
@@ -6191,6 +6208,12 @@ snapshots:
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/semantic-conventions': 1.45.0
+
+  '@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@opentelemetry/api': 1.10.0
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/sdk-config@0.302.0(@opentelemetry/api@1.10.0)':
@@ -6255,7 +6278,7 @@ snapshots:
   '@opentelemetry/sql-common@0.43.1(@opentelemetry/api@1.10.0)':
     dependencies:
       '@opentelemetry/api': 1.10.0
-      '@opentelemetry/core': 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core': 3.2.0(@opentelemetry/api@1.10.0)
 
   '@pact-foundation/pact-core-darwin-arm64@20.2.0':
     optional: true
