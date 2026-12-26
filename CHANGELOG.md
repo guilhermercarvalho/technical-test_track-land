@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.2] — 2026-12-26
+
+### Segurança
+
+- Overrides para `semver@6` (6.3.2) e `semver@7` (7.8.6), corrigindo a
+  vulnerabilidade de ReDoS em parsing de range (GHSA-rfgr-cjwv-66j6).
+- Resultado local: **0 advisories** no `pnpm audit`.
+
+### Dependências
+
+- Atualizações Dependabot: `@types/node` 26, `globals` 17, `testcontainers`
+  12.2.3, `ioredis` 6.2.0 e pacotes OpenTelemetry (`sdk-node`/exporter 0.303.0,
+  `resources` 3.2.0, `auto-instrumentations-node` 0.85.0).
+- GitHub Actions: `actions/checkout` 7, `docker/login-action` 4 e
+  `docker/metadata-action` 6.
+- Mantidos NestJS 11 e TypeScript 5.9/ESLint 9 (combinações incompatíveis com
+  NestJS 12 ESM-only e TypeScript 7/typescript-eslint 8).
+
 ## [0.2.1] — 2026-12-13
 
 ### Segurança
