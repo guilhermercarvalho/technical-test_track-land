@@ -1,13 +1,25 @@
-# Track Land — Microsserviços de Ordens de Serviço e Estoque
+# Track Land
 
-Teste técnico de arquitetura de microsserviços com **NestJS**, **Turborepo**,
-**pnpm workspaces**, **PostgreSQL**, **RabbitMQ**, **Redis**, **Docker Compose**,
-**Prometheus/Grafana**, **k6**, **OpenAPI** e **GitHub Actions**.
+**Ordens de serviço e estoque em dois microsserviços independentes** — cada um com
+seu próprio banco, integrados apenas por eventos. Criar OS, reservar estoque, alocar
+ou deixar pendente, cancelar: o fluxo inteiro continua correto quando a mensagem é
+entregue duas vezes, o broker reinicia ou a reserva expira.
 
-> **Avaliador:** comece pelo [Guia do Avaliador](https://github.com/guilhermercarvalho/technical-test_track-land/wiki/Guia-do-Avaliador).
-> Ele mapeia cada requisito para comando, evidência e arquivo. A [wiki](https://github.com/guilhermercarvalho/technical-test_track-land/wiki)
-> concentra as páginas de explicação; o índice local está em
-> [`docs/README.md`](docs/README.md).
+> O objetivo é provar o que costuma ficar só no discurso: idempotência de verdade,
+> outbox transacional, DLQ com reconciliação e observabilidade de produção.
+
+**Stack:** NestJS · Turborepo · pnpm workspaces · PostgreSQL · RabbitMQ · Redis ·
+Docker Compose · OpenTelemetry · Prometheus/Grafana · Pact · Testcontainers · k6
+
+---
+
+## Resultados
+
+- **40 arquivos de teste unitário** e **contratos Pact** nos dois serviços;
+- **4 pipelines** no GitHub Actions: CI, E2E, performance noturna e CD para o GHCR;
+- reservas com **três estados** (reservado, pendente, expirado) e concorrência
+  segura sob carga (`FOR UPDATE SKIP LOCKED` + advisory lock por OS);
+- **SLOs e alertas** no Grafana/Alertmanager, traces no Tempo e logs no Loki.
 
 ---
 
@@ -70,7 +82,7 @@ docs/                   documentação direcionada + wiki
 Detalhes: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e
 [`docs/EVENTOS.md`](docs/EVENTOS.md).
 
-## Requisitos → onde encontrar
+## Como executar
 
 | Requisito | Como executar | Documento |
 | --- | --- | --- |
@@ -284,3 +296,12 @@ Destaques:
 | [`docs/DECISOES.md`](docs/DECISOES.md) | ADRs |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | fluxo de contribuição |
 | [`CHANGELOG.md`](CHANGELOG.md) | versão 0.2.0 |
+
+---
+
+## Guia do avaliador
+
+Este projeto nasceu de um teste técnico. Se você está avaliando o processo, o roteiro
+completo (requisito → comando → evidência → arquivo) está na
+[wiki](https://github.com/guilhermercarvalho/technical-test_track-land/wiki/Guia-do-Avaliador);
+o índice local fica em [`docs/README.md`](docs/README.md).

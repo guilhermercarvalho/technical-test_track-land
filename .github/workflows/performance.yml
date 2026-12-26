@@ -23,7 +23,7 @@ jobs:
       DURATION: "2m"
       SLEEP: "8"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Rodar gate de performance
         run: KEEP=1 bash scripts/perf.sh
