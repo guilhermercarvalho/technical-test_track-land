@@ -44,7 +44,7 @@
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
-    "@pact-foundation/pact": "^17.1.4",
+    "@pact-foundation/pact": "^17.1.6",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@testcontainers/postgresql": "^12.2.2",
