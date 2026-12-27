@@ -47,7 +47,7 @@
     "@pact-foundation/pact": "^17.1.4",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
